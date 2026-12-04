@@ -8,7 +8,7 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Global environment variables
+# WORKFLOW-LEVEL VARIABLES
 env:
   JAVA_VERSION: "21"
   DOCKER_IMAGE: hhmystic/java-devops-app
@@ -21,6 +21,10 @@ jobs:
     name: Build Java Application
     runs-on: ubuntu-latest
 
+    # JOB-LEVEL VARIABLE
+    env:
+      BUILD_STAGE: compilation
+
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
@@ -32,8 +36,14 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
 
-      - name: Display application environment
-        run: echo "Application environment is $APP_ENV"
+      # STEP-LEVEL VARIABLE
+      - name: Display build information
+        env:
+          LOG_LEVEL: INFO
+        run: |
+          echo "Application environment: $APP_ENV"
+          echo "Build stage: $BUILD_STAGE"
+          echo "Log level: $LOG_LEVEL"
 
       - name: Compile Java application
         run: mvn clean compile
