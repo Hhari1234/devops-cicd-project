@@ -10,7 +10,7 @@ on:
 
 jobs:
   build:
-    name: Build and Test Java Application
+    name: Build, Test and Dockerize Java Application
     runs-on: ubuntu-latest
 
     steps:
@@ -29,3 +29,9 @@ jobs:
 
       - name: Display generated JAR
         run: ls -lh target/*.jar
+
+      - name: Build Docker image
+        run: docker build -t java-devops-app:${{ github.sha }} .
+
+      - name: Display Docker images
+        run: docker images
