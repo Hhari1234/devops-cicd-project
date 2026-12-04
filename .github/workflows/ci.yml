@@ -8,16 +8,13 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# SECURITY: Read-only repository access
 permissions:
   contents: read
 
-# Cancel older runs for the same branch or PR
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# WORKFLOW-LEVEL VARIABLES
 env:
   JAVA_VERSION: "21"
   DOCKER_IMAGE: hhmystic/java-devops-app
@@ -66,7 +63,7 @@ jobs:
           path: target/devops-cicd-project-1.0-SNAPSHOT.jar
           retention-days: 7
 
-  # JOB 2: TEST AND SECURITY SCAN
+  # JOB 2: TEST AND SOURCE SECURITY SCAN
   test:
     name: Run Tests and Security Scan
     runs-on: ubuntu-latest
@@ -87,8 +84,8 @@ jobs:
       - name: Run Maven tests and JaCoCo
         run: mvn clean verify
 
-      - name: Run Trivy vulnerability scanner
-        id: trivy
+      - name: Run Trivy source scanner
+        id: trivy-source
         continue-on-error: true
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -101,7 +98,7 @@ jobs:
           output: trivy-results.json
           exit-code: "1"
 
-      - name: Upload test and security reports
+      - name: Upload test and source security reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -113,21 +110,19 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
-      - name: Fail if Trivy finds security issues
-        if: steps.trivy.outcome == 'failure'
+      - name: Fail if source scan finds security issues
+        if: steps.trivy-source.outcome == 'failure'
         run: |
-          echo "Trivy detected security findings."
-          echo "Download the security report and inspect it."
+          echo "Trivy detected source security findings."
           exit 1
 
-  # JOB 3: BUILD AND PUSH DOCKER IMAGE
+  # JOB 3: BUILD, SCAN AND PUSH DOCKER IMAGE
   docker:
-    name: Build and Push Docker Image
+    name: Build, Scan and Push Docker Image
     runs-on: ubuntu-latest
     needs: test
-    timeout-minutes: 20
+    timeout-minutes: 25
 
-    # Publish only after successful checks on main
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
 
     steps:
@@ -143,19 +138,59 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      # Build locally without publishing
+      - name: Build Docker image locally
+        run: |
+          docker buildx build \
+            --load \
+            --tag "$DOCKER_IMAGE:$GITHUB_SHA" \
+            --tag "$DOCKER_IMAGE:latest" \
+            --cache-from type=gha,scope=java-devops-image \
+            --cache-to type=gha,mode=max,scope=java-devops-image \
+            .
+
+      # Scan the actual built Docker image
+      - name: Scan Docker image with Trivy
+        id: trivy-image
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: hhmystic/java-devops-app:${{ github.sha }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: json
+          output: trivy-image-results.json
+          exit-code: "1"
+
+      # Upload report even if vulnerabilities are found
+      - name: Upload Docker security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-image-security-report
+          path: trivy-image-results.json
+          retention-days: 7
+          if-no-files-found: warn
+
+      # Stop publishing if vulnerabilities are found
+      - name: Fail if Docker image has security issues
+        if: steps.trivy-image.outcome == 'failure'
+        run: |
+          echo "Docker image security findings detected."
+          echo "Download docker-image-security-report."
+          exit 1
+
+      # Login only after image scan succeeds
       - name: Login to Docker Hub
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and push Docker Image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          tags: |
-            ${{ env.DOCKER_IMAGE }}:latest
-            ${{ env.DOCKER_IMAGE }}:${{ github.sha }}
+      # Publish only the scanned image
+      - name: Push Docker image to Docker Hub
+        run: |
+          docker push "$DOCKER_IMAGE:$GITHUB_SHA"
+          docker push "$DOCKER_IMAGE:latest"
