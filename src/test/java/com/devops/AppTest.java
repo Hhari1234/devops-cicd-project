@@ -1,6 +1,14 @@
+
 package com.devops;
 
 import org.junit.jupiter.api.Test;
+import com.sun.net.httpserver.HttpServer;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class AppTest {
@@ -27,5 +35,78 @@ class AppTest {
             "Hello, DevOps! Welcome to DevOps CI/CD.",
             result
         );
+    }
+
+    @Test
+    void testGreetingWithEmptyName() {
+        App app = new App();
+
+        String result = app.greet("");
+
+        assertEquals(
+            "Hello, ! Welcome to DevOps CI/CD.",
+            result
+        );
+    }
+
+    @Test
+    void testHttpServerResponse() throws Exception {
+
+        App app = new App();
+        HttpServer server = app.startServer(0);
+
+        try {
+            int port = server.getAddress().getPort();
+
+            HttpClient client = HttpClient.newHttpClient();
+
+            HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://127.0.0.1:" + port + "/"))
+                .GET()
+                .build();
+
+            HttpResponse<String> response = client.send(
+                request,
+                HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertEquals(200, response.statusCode());
+
+            assertEquals(
+                "Hello, Hariraj! Welcome to DevOps CI/CD. Welcome to Java HTTP Server.",
+                response.body()
+            );
+
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void testHttp404ForUnknownUrl() throws Exception {
+
+        App app = new App();
+        HttpServer server = app.startServer(0);
+
+        try {
+            int port = server.getAddress().getPort();
+
+            HttpClient client = HttpClient.newHttpClient();
+
+            HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://127.0.0.1:" + port + "/about"))
+                .GET()
+                .build();
+
+            HttpResponse<String> response = client.send(
+                request,
+                HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertEquals(404, response.statusCode());
+
+        } finally {
+            server.stop(0);
+        }
     }
 }
