@@ -1,0 +1,12 @@
+# Maven build output
+target/
+
+# Kilo local workspace
+.kilo/
+
+# Java compiled files
+*.class
+
+# IDE files
+.vscode/
+.idea/
