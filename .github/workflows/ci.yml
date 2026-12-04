@@ -12,6 +12,7 @@ on:
 env:
   JAVA_VERSION: "21"
   DOCKER_IMAGE: hhmystic/java-devops-app
+  APP_ENV: ${{ vars.APP_ENV }}
 
 jobs:
 
@@ -30,6 +31,9 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
+
+      - name: Display application environment
+        run: echo "Application environment is $APP_ENV"
 
       - name: Compile Java application
         run: mvn clean compile
