@@ -8,16 +8,13 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# SECURITY: Give GITHUB_TOKEN read-only repository access
 permissions:
   contents: read
 
-# CANCEL older runs for the same branch or pull request
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# WORKFLOW-LEVEL VARIABLES
 env:
   JAVA_VERSION: "21"
   DOCKER_IMAGE: hhmystic/java-devops-app
@@ -25,13 +22,11 @@ env:
 
 jobs:
 
-  # JOB 1: BUILD JAVA APPLICATION
   build:
     name: Build Java Application
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
-    # JOB-LEVEL VARIABLE
     env:
       BUILD_STAGE: compilation
 
@@ -46,7 +41,6 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
 
-      # STEP-LEVEL VARIABLE
       - name: Display build information
         env:
           LOG_LEVEL: INFO
@@ -68,12 +62,11 @@ jobs:
           path: target/devops-cicd-project-1.0-SNAPSHOT.jar
           retention-days: 7
 
-  # JOB 2: RUN AUTOMATED TESTS
   test:
-    name: Run JUnit and JaCoCo Tests
+    name: Run Tests and Security Scan
     runs-on: ubuntu-latest
     needs: build
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Checkout source code
@@ -89,25 +82,36 @@ jobs:
       - name: Run Maven tests and JaCoCo
         run: mvn clean verify
 
-      - name: Upload test reports
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: json
+          output: trivy-results.json
+          exit-code: "1"
+
+      - name: Upload test and security reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-and-coverage-reports
+          name: test-coverage-and-security-reports
           path: |
             target/surefire-reports/
             target/site/jacoco/
+            trivy-results.json
           retention-days: 7
           if-no-files-found: warn
 
-  # JOB 3: BUILD AND PUSH DOCKER IMAGE
   docker:
     name: Build and Push Docker Image
     runs-on: ubuntu-latest
     needs: test
     timeout-minutes: 20
 
-    # Do not publish images for PRs or non-main branches
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
 
     steps:
