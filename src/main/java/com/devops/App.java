@@ -6,6 +6,12 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.Statement;
 
 public class App {
 
@@ -13,24 +19,60 @@ public class App {
         return "Hello, " + name + "! Welcome to DevOps CI/CD.";
     }
 
+    private String getDatabaseInfo() {
+
+        String host = System.getenv().getOrDefault("DB_HOST", "localhost");
+        String port = System.getenv().getOrDefault("DB_PORT", "5432");
+        String database = System.getenv().getOrDefault("DB_NAME", "devopsdb");
+        String username = System.getenv().getOrDefault("DB_USER", "devops");
+
+        String passwordFile = System.getenv("DB_PASSWORD_FILE");
+        String password;
+
+        try {
+            if (passwordFile != null && !passwordFile.isBlank()) {
+                password = Files.readString(Path.of(passwordFile)).trim();
+            } else {
+                password = System.getenv().getOrDefault("DB_PASSWORD", "");
+            }
+        } catch (IOException e) {
+            return "Database secret file could not be read.";
+        }
+
+        String url = "jdbc:postgresql://" + host + ":" + port + "/" + database;
+
+        try (Connection connection =
+                 DriverManager.getConnection(url, username, password);
+             Statement statement = connection.createStatement();
+             ResultSet resultSet =
+                 statement.executeQuery("SELECT COUNT(*) FROM employees")) {
+
+            resultSet.next();
+
+            return "Database connected successfully! Employee count: "
+                + resultSet.getInt(1);
+
+        } catch (Exception e) {
+            return "Database connection failed: " + e.getMessage();
+        }
+    }
+
     public HttpServer startServer(int port) throws IOException {
 
         App app = this;
 
         HttpServer server = HttpServer.create(
-            new InetSocketAddress("127.0.0.1", port), 0
+            new InetSocketAddress("0.0.0.0", port), 0
         );
 
         server.createContext("/", exchange -> {
 
-            // Handle unknown URLs
             if (!exchange.getRequestURI().getPath().equals("/")) {
                 exchange.sendResponseHeaders(404, -1);
                 exchange.close();
                 return;
             }
 
-            // Handle valid URL
             String response = app.greet("Hariraj")
                 + " Welcome to Java HTTP Server.";
 
@@ -48,15 +90,40 @@ public class App {
             }
         });
 
+        server.createContext("/db", exchange -> {
+
+            String response = app.getDatabaseInfo();
+
+            byte[] responseBytes =
+                response.getBytes(StandardCharsets.UTF_8);
+
+            exchange.getResponseHeaders().set(
+                "Content-Type", "text/plain; charset=UTF-8"
+            );
+
+            int status = response.startsWith("Database connected")
+                ? 200 : 503;
+
+            exchange.sendResponseHeaders(status, responseBytes.length);
+
+            try (OutputStream output = exchange.getResponseBody()) {
+                output.write(responseBytes);
+            }
+        });
+
         server.start();
         return server;
     }
 
     public static void main(String[] args) throws IOException {
 
-        App app = new App();
-        app.startServer(8080);
+        int port = Integer.parseInt(
+            System.getenv().getOrDefault("SERVER_PORT", "8080")
+        );
 
-        System.out.println("Java HTTP Server running on port 8080");
+        App app = new App();
+        app.startServer(port);
+
+        System.out.println("Java HTTP Server running on port " + port);
     }
 }
