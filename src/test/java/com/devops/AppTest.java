@@ -8,10 +8,32 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class AppTest {
+
+    @Test
+    void portEnvironmentVariableTakesPrecedence() {
+        assertEquals(
+            3000,
+            App.resolvePort(Map.of("PORT", "3000", "SERVER_PORT", "8080"))
+        );
+    }
+
+    @Test
+    void serverPortRemainsTheFallbackForLocalDeployments() {
+        assertEquals(
+            8082,
+            App.resolvePort(Map.of("SERVER_PORT", "8082"))
+        );
+    }
+
+    @Test
+    void portDefaultsTo8080() {
+        assertEquals(8080, App.resolvePort(Map.of()));
+    }
 
     @Test
     void testGreetingWithHariraj() {
