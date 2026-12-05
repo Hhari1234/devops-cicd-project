@@ -12,6 +12,8 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.Map;
+import java.util.Properties;
 
 public class App {
 
@@ -40,9 +42,17 @@ public class App {
         }
 
         String url = "jdbc:postgresql://" + host + ":" + port + "/" + database;
+        Properties connectionProperties = new Properties();
+        connectionProperties.setProperty("user", username);
+        connectionProperties.setProperty("password", password);
+
+        String sslMode = System.getenv("DB_SSLMODE");
+        if (sslMode != null && !sslMode.isBlank()) {
+            connectionProperties.setProperty("sslmode", sslMode);
+        }
 
         try (Connection connection =
-                 DriverManager.getConnection(url, username, password);
+                 DriverManager.getConnection(url, connectionProperties);
              Statement statement = connection.createStatement();
              ResultSet resultSet =
                  statement.executeQuery("SELECT COUNT(*) FROM employees")) {
@@ -115,11 +125,17 @@ public class App {
         return server;
     }
 
+    static int resolvePort(Map<String, String> environment) {
+        String port = environment.getOrDefault(
+            "PORT",
+            environment.getOrDefault("SERVER_PORT", "8080")
+        );
+        return Integer.parseInt(port);
+    }
+
     public static void main(String[] args) throws IOException {
 
-        int port = Integer.parseInt(
-            System.getenv().getOrDefault("SERVER_PORT", "8080")
-        );
+        int port = resolvePort(System.getenv());
 
         App app = new App();
         app.startServer(port);
