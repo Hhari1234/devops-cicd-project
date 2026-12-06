@@ -1,0 +1,59 @@
+---
+- name: Opt-in local host automation examples
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    apply_demo_changes: false
+    demo_package: tree
+    demo_user: devops-lab-demo
+    demo_service: cron
+    demo_config_dir: /tmp/devops-cicd-ansible-lab
+
+  tasks:
+    - name: Explain the safe default
+      ansible.builtin.debug:
+        msg: "Host changes are disabled. Set apply_demo_changes=true only after reviewing this playbook."
+
+    - name: Create an isolated configuration directory
+      ansible.builtin.file:
+        path: "{{ demo_config_dir }}"
+        state: directory
+        mode: "0750"
+      when: apply_demo_changes | bool
+
+    - name: Write the sample service configuration
+      ansible.builtin.copy:
+        dest: "{{ demo_config_dir }}/service.conf"
+        content: |
+          service_name={{ demo_service }}
+          managed_by=ansible
+        mode: "0640"
+      when: apply_demo_changes | bool
+
+    - name: Install the example package
+      ansible.builtin.apt:
+        name: "{{ demo_package }}"
+        state: present
+        update_cache: false
+      become: true
+      when: apply_demo_changes | bool
+
+    - name: Create a locked, non-login demonstration user
+      ansible.builtin.user:
+        name: "{{ demo_user }}"
+        state: present
+        create_home: false
+        shell: /usr/sbin/nologin
+        password_lock: true
+      become: true
+      when: apply_demo_changes | bool
+
+    - name: Start the example service without enabling it at boot
+      ansible.builtin.service:
+        name: "{{ demo_service }}"
+        state: started
+        enabled: false
+      become: true
+      when: apply_demo_changes | bool

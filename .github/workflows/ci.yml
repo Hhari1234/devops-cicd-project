@@ -84,21 +84,77 @@ jobs:
       - name: Run Maven tests and JaCoCo
         run: mvn clean verify
 
-      - name: Run Trivy source scanner
+      - name: Run Trivy source vulnerability and configuration scan
         id: trivy-source
         continue-on-error: true
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
-          scanners: vuln,misconfig,secret
+          scanners: vuln,misconfig
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           format: json
-          output: trivy-results.json
+          output: trivy-fs-results.json
           exit-code: "1"
 
-      - name: Upload test and source security reports
+      - name: Run Trivy secret scan
+        id: trivy-secrets
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret
+          format: json
+          output: trivy-secret-raw.json
+          exit-code: "1"
+
+      - name: Sanitize secret report and remove raw output
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          source = Path("trivy-secret-raw.json")
+          target = Path("trivy-secret-results.json")
+          if not source.is_file():
+              raise SystemExit("Trivy secret scan did not create its report.")
+
+          try:
+              report = json.loads(source.read_text(encoding="utf-8"))
+              safe = {
+                  "SchemaVersion": report.get("SchemaVersion"),
+                  "ArtifactName": report.get("ArtifactName"),
+                  "ArtifactType": report.get("ArtifactType"),
+                  "Results": [],
+              }
+              for result in report.get("Results", []):
+                  item = {
+                      key: result[key]
+                      for key in ("Target", "Class", "Type")
+                      if key in result
+                  }
+                  findings = []
+                  for finding in result.get("Secrets") or []:
+                      findings.append({
+                          key: finding[key]
+                          for key in (
+                              "RuleID", "Category", "Severity",
+                              "Title", "StartLine", "EndLine"
+                          )
+                          if key in finding
+                      })
+                  if findings:
+                      item["Secrets"] = findings
+                  safe["Results"].append(item)
+              target.write_text(json.dumps(safe), encoding="utf-8")
+          finally:
+              source.unlink(missing_ok=True)
+          PY
+
+      - name: Upload test and sanitized source security reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -106,14 +162,15 @@ jobs:
           path: |
             target/surefire-reports/
             target/site/jacoco/
-            trivy-results.json
+            trivy-fs-results.json
+            trivy-secret-results.json
           retention-days: 7
           if-no-files-found: warn
 
-      - name: Fail if source scan finds security issues
-        if: steps.trivy-source.outcome == 'failure'
+      - name: Fail if source or secret scan finds security issues
+        if: steps.trivy-source.outcome == 'failure' || steps.trivy-secrets.outcome == 'failure'
         run: |
-          echo "Trivy detected source security findings."
+          echo "Trivy detected source or secret security findings."
           exit 1
 
   # JOB 3: BUILD, SCAN AND PUSH DOCKER IMAGE

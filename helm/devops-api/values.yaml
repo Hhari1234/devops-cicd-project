@@ -1,0 +1,27 @@
+replicaCount: 1
+
+image:
+  repository: devops-cicd-project
+  tag: local
+  pullPolicy: Never
+
+service:
+  type: ClusterIP
+  port: 8080
+
+database:
+  host: postgres
+  port: "5432"
+  name: devopsdb
+  user: devops
+  sslmode: require
+  # Replace this placeholder before deploying; do not commit real credentials.
+  password: CHANGE_ME
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
