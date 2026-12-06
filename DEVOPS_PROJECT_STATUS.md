@@ -23,8 +23,8 @@ volumes, AWS, and Docker Hub have not been modified.
 | Java/Maven | PASS | Java 21.0.13.1; Windows Maven 3.10.0; `mvn -B clean verify` succeeded locally and in the isolated agent-equivalent run. |
 | JUnit | PASS | 8 tests, 0 failures, 0 errors, 0 skipped. |
 | JaCoCo | PASS | HTML/XML report generated; line coverage 23/66 (34.8%), branch coverage 2/12 (16.7%). |
-| Git/GitHub | PARTIAL | These changes use a feature branch and pull request; no direct main push or merge. Review and merge remain pending. |
-| GitHub Actions | PARTIAL | Existing workflow's latest recorded main and feature runs on 2026-12-05 succeeded. The updated secret-report sanitizer still requires PR checks. |
+| Git/GitHub | PARTIAL | [PR #17](https://github.com/Hhari1234/devops-cicd-project/pull/17) is open from `feature/devops-project-completion`; review and merge remain pending. No direct main push. |
+| GitHub Actions | PASS | [PR run 47628331139](https://github.com/Hhari1234/devops-cicd-project/actions/runs/47628331139): build, Maven tests, Trivy source scan, secret scan, sanitization, and artifact upload succeeded. Main-only Docker publish job was skipped as intended. |
 | Jenkins controller | PASS | Jenkins 2.580.3 UI accessible at `http://localhost:8085`; controller container running. |
 | Jenkins agent | PASS | Jenkins node log reports host-key match, successful SSH authentication, remoting channel started, agent online. |
 | Jenkins pipeline | BLOCKED | Build #2 failed: Jenkins checked out `main` and reported `Jenkinsfile not found`. The local Jenkinsfile passes the authenticated Declarative linter and agent-equivalent steps, but has not run as a Jenkins build. |
@@ -95,14 +95,17 @@ volumes, AWS, and Docker Hub have not been modified.
   An isolated agent-equivalent run passed Java/Maven preflight,
   `mvn -B clean verify`, JUnit, JaCoCo, package, and Docker build. This is
   not a Jenkins build. No image was pushed.
+- GitHub Actions run 47628331139 on PR #17 completed successfully for build,
+  tests, source vulnerability/misconfiguration scan, secret scan, report
+  sanitization, and artifact upload. The Docker Hub job did not run on the PR.
 
 ## Security
 
 - Trivy 0.77.0 source/configuration, sanitized secret, and OS-image checks
   completed without HIGH/CRITICAL findings at the configured threshold.
-- The GitHub Actions workflow now writes the raw secret report only to the
+- The GitHub Actions workflow writes the raw secret report only to the
   ephemeral runner, sanitizes it before artifact upload, and removes the raw
-  file. The updated workflow still needs a successful PR run.
+  file. The sanitizer and workflow passed the PR run above.
 - Local filesystem scans exclude `.env`, `.env.neon`, `secrets/`, `.git`,
   `target/`, and the unrelated `oracleJdk-27/` tree.
 - Jenkins stores only a sanitized secret-scan report. The initial Java
@@ -154,8 +157,8 @@ volumes, AWS, and Docker Hub have not been modified.
 
 ## Pending Actions
 
-1. Review and approve the feature-branch pull request. Do not merge without
-   explicit user approval.
+1. Review [PR #17](https://github.com/Hhari1234/devops-cicd-project/pull/17).
+   Do not merge without explicit user approval.
 2. After merge, let the existing Jenkins `*/main` job find `Jenkinsfile`, then
    trigger and inspect a real Jenkins build. Verify JUnit results, archived
    JaCoCo/security reports, Docker build, and Trivy outcomes.

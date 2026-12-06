@@ -70,6 +70,8 @@ the job cannot execute it from `main` until the pull request is reviewed and
 the user approves its merge. Do not change the job to a different branch or
 run a build against unpublished local files.
 
+The current change is [PR #17](https://github.com/Hhari1234/devops-cicd-project/pull/17).
+
 The current local Jenkinsfile passed the authenticated Declarative Pipeline
 Model Converter check. This validates syntax only; it is not a build.
 

@@ -42,6 +42,9 @@ are considered by the filesystem/dependency scan. Do not claim a complete
 Java-library image scan from the OS-only image result.
 
 The GitHub Actions workflow scans source on pull requests and scans the Docker
-image before its main-branch publishing steps. The most recent recorded runs
-at audit start were successful on 2026-12-05; the new sanitizer workflow
-changes must pass PR checks before merge.
+image before its main-branch publishing steps. PR #17 run
+[47628331139](https://github.com/Hhari1234/devops-cicd-project/actions/runs/47628331139)
+passed the build, Maven tests, source scan, secret scan, sanitizer, and report
+upload. Its main-only Docker image scan/publish job was skipped as intended.
+The run reported non-fatal deprecation warnings for existing GitHub Actions
+versions; those warnings did not fail the checks.
