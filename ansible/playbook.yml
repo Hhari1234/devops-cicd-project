@@ -1,0 +1,47 @@
+---
+- name: Read-only local configuration and status exercise
+  hosts: local
+  gather_facts: true
+
+  vars:
+    lab_config:
+      name: ansible-local-lab
+      mode: observation-only
+      packages_to_install: []
+
+  tasks:
+    - name: Display Linux host information
+      ansible.builtin.debug:
+        msg:
+          distribution: "{{ ansible_facts.distribution | default('unknown') }}"
+          release: "{{ ansible_facts.distribution_version | default('unknown') }}"
+          architecture: "{{ ansible_facts.architecture | default('unknown') }}"
+          kernel: "{{ ansible_facts.kernel | default('unknown') }}"
+
+    - name: Display the example configuration
+      ansible.builtin.debug:
+        var: lab_config
+
+    - name: Inspect this lab's README without changing it
+      ansible.builtin.stat:
+        path: "{{ playbook_dir }}/README.md"
+      register: lab_readme
+
+    - name: Display the README file status
+      ansible.builtin.debug:
+        msg: >-
+          README exists={{ lab_readme.stat.exists }},
+          size={{ lab_readme.stat.size | default(0) }} bytes
+
+    - name: Collect local service status without changing services
+      ansible.builtin.service_facts:
+
+    - name: Display the service states reported on this host
+      ansible.builtin.debug:
+        msg: >-
+          Read-only service status collection found
+          {{ ansible_facts.services | length }} service entries.
+          Reported states:
+          {{ ansible_facts.services | dict2items
+             | map(attribute='value.state')
+             | select('defined') | unique | list }}
