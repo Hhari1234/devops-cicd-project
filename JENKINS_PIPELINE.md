@@ -30,8 +30,10 @@ deploy the application.
 No runtime container is created by the pipeline, and no Kubernetes deployment
 is performed. The Docker Hub push requires a Jenkins Username with password
 credential (`dockerhub-credentials`) containing a Docker Hub access token.
-That credential is currently absent, so the Jenkins publishing stage has not
-yet been run. It is not silently skipped when credentials are missing.
+Credential presence and the Jenkins stage result were not verified in the
+latest audit because anonymous Jenkins API access returned HTTP 403. A
+`jenkins-5` Docker Hub tag exists, but does not independently prove a
+successful Jenkins stage.
 
 ## Verification
 
@@ -47,6 +49,7 @@ Jenkins pipeline.
 Jenkins build #2 failed before any stage because `Jenkinsfile` was missing
 from `main`; PR #17 later added it. Build #3 reached the Trivy Filesystem Scan
 and failed on indentation in the inline sanitizer. Merged PR #18 corrected
-the sanitizer. The local Jenkins linter endpoint requires authentication, so
-a real Jenkins run with the required Docker Hub credential remains necessary
-to verify the updated pipeline, JUnit results, archived reports, and push.
+the sanitizer. The local Jenkins linter endpoint requires authentication, and
+anonymous Jenkins API access currently returns 403, so authenticated
+verification of the pipeline, JUnit results, archived reports, and push
+remains necessary.

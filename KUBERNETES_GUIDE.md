@@ -10,14 +10,13 @@
 - The raw `default/devops-api` deployment is scaled to 0 to avoid running a
   second copy.
 
-The control plane is not yet stable: the latest read-only check showed 4 API
-server, 19 controller-manager, and 18 scheduler restarts, plus 8 restarts for
-the application pod. `/readyz` passed and the node was Ready, but the
-Kubernetes Metrics API was unavailable. The application `/db` route did not
-return a usable response; Kind has no PostgreSQL deployment. Host free memory
-was about 523 MiB at the latest assessment. Do not increase the configured
-cap or deploy while the cluster remains unstable; reduce concurrent local
-workload and continue observing before claiming stability.
+The control plane is not yet stable: the latest read-only check showed 6 API
+server, 27 controller-manager, and 25 scheduler restarts, plus 10 restarts for
+the Helm application pod. `/readyz` returned `ok` and the node was Ready, but
+the Kubernetes Metrics API was unavailable. The application `/db` route
+depends on PostgreSQL, which is not deployed in Kind. Do not increase the
+configured cap or deploy while the cluster remains unstable; continue
+observing before claiming stability.
 
 ## Resources and database behavior
 
