@@ -84,7 +84,19 @@ pipeline {
                       --format json \
                       --output trivy-fs-results.json \
                       --exit-code 1 .
-                    trivy fs \
+                '''
+            }
+        }
+
+        stage('Trivy Secret Scan') {
+            steps {
+                sh '''#!/usr/bin/env bash
+                    set -euo pipefail
+                    raw_report=trivy-secret-raw.json
+                    sanitized_report=trivy-secret-results.json
+                    trap 'rm -f -- "$raw_report"' EXIT
+
+                    if trivy fs --quiet \
                       --scanners secret \
                       --skip-files .env \
                       --skip-files .env.neon \
@@ -93,38 +105,20 @@ pipeline {
                       --skip-dirs target \
                       --skip-dirs oracleJdk-27 \
                       --format json \
-                      --exit-code 1 . |
-                    python3 -c '
-                    import json
-                    import sys
-                    report = json.load(sys.stdin)
-                    safe = {
-                        "SchemaVersion": report.get("SchemaVersion"),
-                        "ArtifactName": report.get("ArtifactName"),
-                        "ArtifactType": report.get("ArtifactType"),
-                        "Results": [],
-                    }
-                    for result in report.get("Results", []):
-                        item = {
-                            key: result[key]
-                            for key in ("Target", "Class", "Type")
-                            if key in result
-                        }
-                        findings = []
-                        for finding in result.get("Secrets") or []:
-                            findings.append({
-                                key: finding[key]
-                                for key in (
-                                    "RuleID", "Category", "Severity",
-                                    "Title", "StartLine", "EndLine"
-                                )
-                                if key in finding
-                            })
-                        if findings:
-                            item["Secrets"] = findings
-                        safe["Results"].append(item)
-                    print(json.dumps(safe))
-                    ' > trivy-secret-results.json
+                      --output "$raw_report" \
+                      --exit-code 1 .; then
+                        scan_status=0
+                    else
+                        scan_status=$?
+                    fi
+
+                    python3 scripts/sanitize_trivy_secrets.py \
+                      "$raw_report" "$sanitized_report"
+
+                    if (( scan_status != 0 )); then
+                        printf 'Trivy secret scan failed with exit code %s.\\n' "$scan_status" >&2
+                        exit "$scan_status"
+                    fi
                 '''
             }
         }
