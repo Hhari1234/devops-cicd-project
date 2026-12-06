@@ -37,6 +37,7 @@ inspect its mounts before proposing a repair.
 
 Never use `docker compose down -v`, `docker volume prune`, or
 `docker system prune` for this project. The Docker Hub repository
-`hhmystic/java-devops-app` was not changed. The GitHub Actions workflow can
-publish only on a successful `main` push; do not manually publish from this
-local lab.
+`hhmystic/java-devops-app` was published by the successful main-branch
+GitHub Actions run 47631449808. The `latest` and commit-SHA tags point to the
+same image digest. The workflow publishes only after a successful `main`
+build and image scan; do not manually publish from this local lab.

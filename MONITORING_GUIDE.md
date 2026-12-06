@@ -15,7 +15,9 @@ Grafana provisions a Prometheus datasource and Node Exporter dashboard.
 Anonymous Grafana access is read-only. Web ports bind to loopback. Node
 Exporter reports Docker Desktop's Linux VM/container host metrics, not all
 native Windows host metrics. The application does not currently expose
-application-specific Prometheus metrics.
+application-specific Prometheus metrics, and the Kind Metrics API is
+unavailable. Do not add a metrics-server or duplicate monitoring stack while
+the Kind control plane is unstable and host memory is low.
 
 Validate without changing running services:
 
