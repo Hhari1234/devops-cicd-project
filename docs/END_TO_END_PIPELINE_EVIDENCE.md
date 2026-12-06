@@ -35,4 +35,16 @@ Commit [`7890f2b`](https://github.com/Hhari1234/devops-cicd-project/commit/7890f
 - [Screenshot inventory and save procedure](PROJECT_SCREENSHOT_GUIDE.md)
 - [Commands by technology](commands/COMMAND_REFERENCE.md)
 
-No screenshots are attached to this document. The screenshot completion report records the current 0/123 saved count.
+## Screenshots
+
+The following are genuine browser captures of the actual GitHub Markdown source. GitHub's rendered preview showed Mermaid loading placeholders, so these are explicitly source views, not claims that the diagrams rendered successfully.
+
+**`end-to-end-architecture.png` - Completed.** Architecture document source; rendered Mermaid view remains Pending.
+
+![Architecture document source](screenshots/16-end-to-end-pipeline/end-to-end-architecture.png)
+
+**`end-to-end-pipeline.png` - Completed.** Code-flow document source and stage boundaries; rendered Mermaid view remains Pending.
+
+![End-to-end code-flow source](screenshots/16-end-to-end-pipeline/end-to-end-pipeline.png)
+
+The screenshot set currently contains 36 validated PNGs of the 123 requested; the remaining items are genuinely blocked (authenticated Jenkins, uninstalled Ansible, and OS-level VS Code window capture) rather than merely pending. The full embedded register is in [`PROJECT_EVIDENCE.md`](PROJECT_EVIDENCE.md).

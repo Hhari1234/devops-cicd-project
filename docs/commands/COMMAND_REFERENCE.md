@@ -19,6 +19,27 @@ These are focused command guides for this repository. Commands are examples, not
 | Grafana | [GRAFANA.md](GRAFANA.md) |
 | PostgreSQL | [POSTGRESQL.md](POSTGRESQL.md) |
 
+## Command screenshot status
+
+**Status: Blocked.** No screenshot of a terminal executing these command guides was saved. The Computer Use safety policy rejected launching PowerShell; no shell-based screen-capture workaround was used. The existing browser/report screenshots are genuine, but they are not represented as terminal output. Their embedded gallery and exact limitations are in [`../PROJECT_EVIDENCE.md`](../PROJECT_EVIDENCE.md).
+
+| Guide | Command-output screenshot | Related actual browser/report capture |
+|---|---|---|
+| Java, Maven, JUnit, JaCoCo | Blocked | [JUnit report](../screenshots/05-maven-testing/junit-test-results.png), [JaCoCo report](../screenshots/05-maven-testing/jacoco-coverage.png) |
+| Git and GitHub | Blocked | [Commit page](../screenshots/03-git-github/git-commit-pr.png) |
+| GitHub Actions | Blocked | [Workflow source](../screenshots/04-github-actions/github-actions-workflow.png), [successful run](../screenshots/04-github-actions/github-actions-success.png) |
+| Jenkins | Blocked | [Jenkinsfile source](../screenshots/07-jenkins/jenkinsfile.png); authenticated results remain pending |
+| Docker and Compose | Blocked | [Dockerfile](../screenshots/06-docker/dockerfile.png), [Compose file](../screenshots/06-docker/compose-configuration.png) |
+| Docker Hub | Blocked | [Image page](../screenshots/08-dockerhub/dockerhub-published-image.png), [tags](../screenshots/08-dockerhub/dockerhub-tags.png) |
+| Trivy | Blocked | [Sanitizer source](../screenshots/09-trivy-security/trivy-sanitizer.png); no raw report shown |
+| Terraform | Blocked | [Configuration](../screenshots/10-terraform/terraform-configuration.png) |
+| Ansible | Blocked | [Playbook source](../screenshots/11-ansible/ansible-inventory-playbook.png) |
+| Kubernetes and Kind | Blocked | [Manifest source](../screenshots/12-kubernetes/kubernetes-manifest.png); live cluster screenshots remain pending |
+| Helm | Blocked | [Chart metadata](../screenshots/13-helm/helm-chart.png) |
+| Prometheus | Blocked | [Live query](../screenshots/14-prometheus/prometheus-query.png), [targets](../screenshots/14-prometheus/prometheus-targets.png) |
+| Grafana | Blocked | [Dashboard](../screenshots/15-grafana/grafana-dashboard.png) |
+| PostgreSQL | Blocked | No screenshot captured |
+
 ## Environment notes
 
 - Commands are written for Windows PowerShell unless marked **WSL Bash**.
