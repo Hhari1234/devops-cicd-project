@@ -1,0 +1,22 @@
+# Prometheus
+
+Prometheus is loopback-bound at `http://localhost:19090`; the active scrape job is `node-exporter`, target `node-exporter:9100`.
+
+## Health and targets
+
+```powershell
+(Invoke-WebRequest -Uri http://localhost:19090/-/healthy).StatusCode
+(Invoke-RestMethod -Uri http://localhost:19090/api/v1/targets).data.activeTargets |
+  Select-Object job, health, lastError
+```
+
+## Query current metrics
+
+```powershell
+$query = [uri]::EscapeDataString('up')
+Invoke-RestMethod -Uri "http://localhost:19090/api/v1/query?query=$query"
+```
+
+Observed live PromQL examples include `up`, `node_memory_MemAvailable_bytes`, `node_memory_MemTotal_bytes`, and five-minute receive/transmit network rates. The current `up` series identifies Node Exporter as healthy. The configuration has no Kubernetes or application scrape jobs.
+
+Avoid broad output dumps when preparing screenshots; select only the metric and health fields needed.

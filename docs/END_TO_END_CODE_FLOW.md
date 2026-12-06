@@ -20,7 +20,7 @@ flowchart TD
     PullRequest["PR 15 review"]
     PRChecks["PR build and test security checks"]
     Merge["Merge commit 27c90e2"]
-    MainWorkflow["Main workflow 47639520500"]
+    MainWorkflow["Main workflow 47642492346"]
     MavenTests["Maven and JUnit"]
     TrivySource["Trivy source and secret scans"]
     DockerBuild["Docker image build"]
@@ -58,13 +58,13 @@ flowchart TD
 
 1. **Development:** The example commit changed existing port/database configuration. No application source changes are part of this documentation branch.
 2. **Git and GitHub:** PR #15 merged the change on 2026-12-05. The PR workflow passed its build and test/security jobs; the main-only Docker job was skipped on the PR.
-3. **GitHub Actions:** Main run [47639520500](https://github.com/Hhari1234/devops-cicd-project/actions/runs/47639520500) passed build, tests/security, image scan, and Docker Hub push.
+3. **GitHub Actions:** The original PR run [47530993732](https://github.com/Hhari1234/devops-cicd-project/actions/runs/47530993732) covered build and tests/security; the Docker job is main-only. The latest full main run [47642492346](https://github.com/Hhari1234/devops-cicd-project/actions/runs/47642492346), on `384c01e`, passed build, tests/security, image scan, and Docker Hub push. It verifies the current pipeline, not a second run of the original PR commit.
 4. **Maven and tests:** A fresh `mvn -B verify` completed successfully: 8 tests, 0 failures, 0 errors, 0 skipped. JaCoCo reports 23/66 lines and 2/12 branches covered.
 5. **Docker:** The Dockerfile builds with Maven and packages a Java 21 runtime image as non-root UID 10001.
-6. **Security and publication:** GitHub Actions ran source vulnerability/misconfiguration and secret scans, sanitized the secret report, scanned the built image, then pushed. The main SHA tag and `latest` currently resolve to digest `sha256:6b6f29b32053a460816943b3e039fadd11631b72e20f71ef329e5fee0059a135` for `linux/amd64`.
+6. **Security and publication:** GitHub Actions ran source vulnerability/misconfiguration and separate secret scans, sanitized the secret report before artifact upload, scanned the built image, then pushed. The current public `latest` manifest is `linux/amd64` with digest `sha256:0f80a2b37921226405b4a57d6fba9e02e2ad08b84f97d2eca9e9e6e3547a6007`.
 7. **Jenkins:** The repository pipeline is separate from GitHub Actions. Docker Hub contains a `jenkins-5` tag, but Jenkins' anonymous API returned 403; a Jenkins stage-view screenshot and authenticated build result are pending.
 8. **Kubernetes and Helm:** The existing local Helm release is 1/1. It uses `devops-cicd-project:local`; it is not automatically updated from the Docker Hub tags.
 9. **Terraform and Ansible:** Terraform formatting and validation passed, with no plan/apply in this task. Ansible's safe check-mode passed with no changes; its optional Kind inspection remained disabled.
-10. **Monitoring:** Prometheus has one active Node Exporter target. Grafana has an automatically provisioned dashboard; Kubernetes and application metrics are not collected.
+10. **Monitoring:** Prometheus has one active Node Exporter target. Grafana has an automatically provisioned dashboard; Kubernetes and application metrics are not collected. The latest Kind read-only inspection found the scheduler in `CrashLoopBackOff` and `kubectl top nodes` reports that the Metrics API is unavailable; no cluster changes were made.
 
-The PR workflow for the original code change is available at [run 47530993732](https://github.com/Hhari1234/devops-cicd-project/actions/runs/47530993732). The post-merge pipeline evidence is [run 47639520500](https://github.com/Hhari1234/devops-cicd-project/actions/runs/47639520500).
+The PR workflow for the original code change is available at [run 47530993732](https://github.com/Hhari1234/devops-cicd-project/actions/runs/47530993732). The latest successful post-merge pipeline evidence is [run 47642492346](https://github.com/Hhari1234/devops-cicd-project/actions/runs/47642492346).

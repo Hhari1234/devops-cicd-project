@@ -14,6 +14,8 @@ environment variables. Local Docker Compose can continue using
 - [Project overview and verified status](./docs/PROJECT_OVERVIEW.md)
 - [Project architecture](./docs/PROJECT_ARCHITECTURE.md) and [end-to-end code flow](./docs/END_TO_END_CODE_FLOW.md)
 - [Evidence register and screenshot checklist](./docs/PROJECT_EVIDENCE.md) and [capture instructions](./docs/screenshots/README.md)
+- [Screenshot guide and completion report](./docs/PROJECT_SCREENSHOT_GUIDE.md) and [end-to-end pipeline evidence](./docs/END_TO_END_PIPELINE_EVIDENCE.md)
+- [Command reference](./docs/commands/COMMAND_REFERENCE.md) with focused guides for each technology
 - [DevOps implementation summary](./docs/DEVOPS_IMPLEMENTATION.md), [technology explanations](./docs/TECHNOLOGY_EXPLANATION.md), and [troubleshooting](./docs/TROUBLESHOOTING.md)
 - [Project status and verification evidence](./DEVOPS_PROJECT_STATUS.md)
 - [Architecture](./COMPLETE_PROJECT_ARCHITECTURE.md)
