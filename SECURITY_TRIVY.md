@@ -17,11 +17,12 @@ The Jenkinsfile includes:
   omits matched secret values.
 - An OS-only image scan with HIGH/CRITICAL threshold.
 
-The Jenkins pipeline has not run as a Jenkins build because its `Jenkinsfile`
-is not on the configured `main` branch. The current workflow changes split
-source vulnerability/misconfiguration scans from secret scans, sanitize the
-secret report before artifact upload, and remove the raw report from the
-runner. The pull-request workflow has not yet run against these changes.
+The `Jenkinsfile` is present on `main`, and PR #18 corrected the inline
+sanitizer by replacing it with a standalone Python script. The main GitHub
+Actions workflow has since completed source vulnerability/misconfiguration,
+secret, and image scans. Jenkins execution remains unverified because
+anonymous Jenkins API access returned HTTP 403; the public `jenkins-5` tag
+does not independently verify the stage results.
 
 ## Local safe scan example
 
@@ -42,9 +43,6 @@ are considered by the filesystem/dependency scan. Do not claim a complete
 Java-library image scan from the OS-only image result.
 
 The GitHub Actions workflow scans source on pull requests and scans the Docker
-image before its main-branch publishing steps. PR #17 run
-[47628331139](https://github.com/Hhari1234/devops-cicd-project/actions/runs/47628331139)
-passed the build, Maven tests, source scan, secret scan, sanitizer, and report
-upload. Its main-only Docker image scan/publish job was skipped as intended.
-The run reported non-fatal deprecation warnings for existing GitHub Actions
-versions; those warnings did not fail the checks.
+image before its main-branch publishing steps. Main run
+[47639520500](https://github.com/Hhari1234/devops-cicd-project/actions/runs/47639520500)
+passed build, tests/security, image scan, and Docker Hub publication.

@@ -11,6 +11,10 @@ environment variables. Local Docker Compose can continue using
 
 ## DevOps labs and operations guides
 
+- [Project overview and verified status](./docs/PROJECT_OVERVIEW.md)
+- [Project architecture](./docs/PROJECT_ARCHITECTURE.md) and [end-to-end code flow](./docs/END_TO_END_CODE_FLOW.md)
+- [Evidence register and screenshot checklist](./docs/PROJECT_EVIDENCE.md) and [capture instructions](./docs/screenshots/README.md)
+- [DevOps implementation summary](./docs/DEVOPS_IMPLEMENTATION.md), [technology explanations](./docs/TECHNOLOGY_EXPLANATION.md), and [troubleshooting](./docs/TROUBLESHOOTING.md)
 - [Project status and verification evidence](./DEVOPS_PROJECT_STATUS.md)
 - [Architecture](./COMPLETE_PROJECT_ARCHITECTURE.md)
 - [Implementation commands](./DEVOPS_IMPLEMENTATION_GUIDE.md)

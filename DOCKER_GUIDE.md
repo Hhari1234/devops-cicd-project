@@ -17,7 +17,7 @@ docker compose config --quiet
 
 An isolated container build/test previously returned HTTP 200 from `/` and
 `/db`; the latter used a read-only query and reported the existing 2 employee
-rows. No Docker Hub image was pushed. Docker Compose v5.1.4 and Docker
+rows. That local test did not push an image. Docker Compose v5.1.4 and Docker
 Engine/CLI 29.5.3 were verified on Windows.
 
 ## Existing Compose services
@@ -38,6 +38,6 @@ inspect its mounts before proposing a repair.
 Never use `docker compose down -v`, `docker volume prune`, or
 `docker system prune` for this project. The Docker Hub repository
 `hhmystic/java-devops-app` was published by the successful main-branch
-GitHub Actions run 47631449808. The `latest` and commit-SHA tags point to the
+GitHub Actions run 47639520500. The `latest` and commit-SHA tags point to the
 same image digest. The workflow publishes only after a successful `main`
 build and image scan; do not manually publish from this local lab.

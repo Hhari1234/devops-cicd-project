@@ -72,20 +72,20 @@ standalone allowlist sanitizer and a separate secret-scan stage. The job
 continues to track `*/main`; do not change its branch or run it against
 unpublished local files.
 
-The pipeline now includes a Docker Hub push stage after all Trivy scans. It
+The pipeline includes a Docker Hub push stage after all Trivy scans. It
 requires a Jenkins **Username with password** credential with ID
 `dockerhub-credentials`; use the Docker Hub username and an access token, not
-an account password. The credential store currently has no such entry, so
-the push stage has not been run. The stage is intentionally not skipped when
-the credential is absent; add the credential through the authenticated
-Jenkins UI before the next build. Do not put credential values in this
-repository or build parameters.
+an account password. Credential presence and the Jenkins push stage were not
+verified in the latest audit: anonymous Jenkins API access returned HTTP 403.
+The public `jenkins-5` image tag exists but does not prove which Jenkins
+stages succeeded. Do not put credential values in this repository or build
+parameters.
 
 The sanitizer passed Python syntax and synthetic-report tests, plus a
 Trivy-secret-scan smoke test on an isolated benign fixture. The local
-Declarative Pipeline linter endpoint requires authentication, so the updated
-Jenkinsfile has not yet been validated through that endpoint or run as a
-Jenkins build. The successful main-branch GitHub Actions run 47631449808
-published the Docker image, but it does not execute this Jenkins job.
+Declarative Pipeline linter endpoint requires authentication, and anonymous
+Jenkins API access returned HTTP 403. The successful main-branch GitHub
+Actions run 47639520500 published the Docker image, but it does not execute
+this Jenkins job.
 
 See [JENKINS_PIPELINE.md](./JENKINS_PIPELINE.md) for stages and verification.
