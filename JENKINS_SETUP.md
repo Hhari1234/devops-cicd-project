@@ -65,14 +65,22 @@ local Docker engine.
 
 Build #2 checked out `origin/main` at
 `9cd3e60422262fb4f5c206bc113ba4306b149af7` and failed with
-`Jenkinsfile not found`. The pipeline file is proposed on a feature branch;
-the job cannot execute it from `main` until the pull request is reviewed and
-the user approves its merge. Do not change the job to a different branch or
-run a build against unpublished local files.
+`Jenkinsfile not found`; PR #17 later added the file to `main`. Build #3
+reached the Trivy Filesystem Scan stage but failed with `IndentationError` in
+the inline Python secret-report sanitizer. PR #18 replaces it with a
+standalone allowlist sanitizer and a separate secret-scan stage. The job
+continues to track `*/main`; do not change its branch or run it against
+unpublished local files.
 
-The current change is [PR #17](https://github.com/Hhari1234/devops-cicd-project/pull/17).
+The fix is proposed in [PR #18](https://github.com/Hhari1234/devops-cicd-project/pull/18);
+do not merge without user approval.
 
-The current local Jenkinsfile passed the authenticated Declarative Pipeline
-Model Converter check. This validates syntax only; it is not a build.
+The sanitizer passed Python syntax and synthetic-report tests, plus a
+Trivy-secret-scan smoke test on an isolated benign fixture. The local
+Declarative Pipeline linter endpoint requires authentication, so the updated
+Jenkinsfile has not yet been validated through that endpoint or run as a
+Jenkins build. PR #18's GitHub Actions run 47630909392 passed its build,
+tests, source/secret scans, sanitizer, and artifact upload; it does not
+execute this Jenkins job.
 
 See [JENKINS_PIPELINE.md](./JENKINS_PIPELINE.md) for stages and verification.

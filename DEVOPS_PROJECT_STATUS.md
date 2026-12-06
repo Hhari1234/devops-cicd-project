@@ -6,11 +6,11 @@ Audit date: 2026-12-06
 
 The local Employee Management API, source CI, Docker, security, Terraform,
 Ansible, Kind/Helm, and monitoring labs are substantially implemented and have
-safe verification evidence. The Jenkins SSH agent is now online with pinned
-host-key verification. The configured Jenkins job still reads `Jenkinsfile`
-from `main`; its latest build failed because that file is not on `main`. The
-feature-branch changes must be reviewed and explicitly merged before Jenkins
-can run the pipeline.
+safe verification evidence. The Jenkins SSH agent is online with pinned
+host-key verification. Build #3 reached the Trivy Filesystem Scan stage but
+failed on an indentation error in the inline secret-report sanitizer. The
+standalone sanitizer and separated scan-stage fix is in [PR #18](https://github.com/Hhari1234/devops-cicd-project/pull/18)
+for review; no new Jenkins build has been triggered.
 
 The Kind application is available through Helm, but the control plane remains
 unstable under its unchanged resource cap. Production, databases, persistent
@@ -23,11 +23,11 @@ volumes, AWS, and Docker Hub have not been modified.
 | Java/Maven | PASS | Java 21.0.13.1; Windows Maven 3.10.0; `mvn -B clean verify` succeeded locally and in the isolated agent-equivalent run. |
 | JUnit | PASS | 8 tests, 0 failures, 0 errors, 0 skipped. |
 | JaCoCo | PASS | HTML/XML report generated; line coverage 23/66 (34.8%), branch coverage 2/12 (16.7%). |
-| Git/GitHub | PARTIAL | [PR #17](https://github.com/Hhari1234/devops-cicd-project/pull/17) is open from `feature/devops-project-completion`; review and merge remain pending. No direct main push. |
-| GitHub Actions | PASS | [PR run 47628331139](https://github.com/Hhari1234/devops-cicd-project/actions/runs/47628331139): build, Maven tests, Trivy source scan, secret scan, sanitization, and artifact upload succeeded. Main-only Docker publish job was skipped as intended. |
+| Git/GitHub | PARTIAL | PR #17 is merged. [PR #18](https://github.com/Hhari1234/devops-cicd-project/pull/18) contains the Jenkins Trivy sanitizer fix and awaits review/merge. No direct main push. |
+| GitHub Actions | PASS | PR #18 run [47630909392](https://github.com/Hhari1234/devops-cicd-project/actions/runs/47630909392) passed build, tests, source/secret scans, sanitization, and artifact upload. The main-only Docker job was skipped as intended. |
 | Jenkins controller | PASS | Jenkins 2.580.3 UI accessible at `http://localhost:8085`; controller container running. |
 | Jenkins agent | PASS | Jenkins node log reports host-key match, successful SSH authentication, remoting channel started, agent online. |
-| Jenkins pipeline | BLOCKED | Build #2 failed: Jenkins checked out `main` and reported `Jenkinsfile not found`. The local Jenkinsfile passes the authenticated Declarative linter and agent-equivalent steps, but has not run as a Jenkins build. |
+| Jenkins pipeline | FAILED | Build #3 failed in Trivy Filesystem Scan with `IndentationError` in the inline Python sanitizer. PR #18 replaces it with a standalone allowlist sanitizer; a post-merge Jenkins run is still required. |
 | Docker | PASS | Docker 29.5.3; image build succeeded; isolated API returned HTTP 200 on `/` and `/db`; Compose config validation passed. |
 | Docker Hub | NOT STARTED | No image was pushed. |
 | PostgreSQL | PASS | Existing Compose PostgreSQL healthy; prior read-only query returned 2 employee rows. Existing data volume preserved. |
@@ -87,17 +87,24 @@ volumes, AWS, and Docker Hub have not been modified.
   script `Jenkinsfile`.
 - Build #2 checked out commit
   `9cd3e60422262fb4f5c206bc113ba4306b149af7` and failed because the
-  repository root had no `Jenkinsfile`.
+  repository root had no `Jenkinsfile`; PR #17 later added it to `main`.
+- Build #3 reached the Trivy Filesystem Scan stage, then failed on the
+  indentation-sensitive inline Python sanitizer. PR #18 replaces it with
+  `scripts/sanitize_trivy_secrets.py` and separates the secret scan stage.
 - Pipeline/JUnit plugins are installed; HTML Publisher and JaCoCo publisher
   plugins are not. JUnit uses the installed plugin; JaCoCo reports are
   archived as HTML/XML files.
-- The Jenkinsfile passed the authenticated Declarative Pipeline linter.
-  An isolated agent-equivalent run passed Java/Maven preflight,
-  `mvn -B clean verify`, JUnit, JaCoCo, package, and Docker build. This is
-  not a Jenkins build. No image was pushed.
+- An isolated agent-equivalent run passed Java/Maven preflight,
+  `mvn -B clean verify`, JUnit, JaCoCo, package, and Docker build. The PR #18
+  sanitizer passed syntax, synthetic-secret, and isolated Trivy checks. The
+  current Jenkinsfile linter endpoint requires authentication; the updated
+  pipeline has not run in Jenkins. No image was pushed.
 - GitHub Actions run 47628331139 on PR #17 completed successfully for build,
   tests, source vulnerability/misconfiguration scan, secret scan, report
   sanitization, and artifact upload. The Docker Hub job did not run on the PR.
+- PR #18 run 47630909392 also passed build, tests, source and secret scans,
+  sanitizer, and artifact upload. Its main-only Docker job was skipped; this
+  did not run the Jenkins pipeline or publish an image.
 
 ## Security
 
@@ -157,11 +164,11 @@ volumes, AWS, and Docker Hub have not been modified.
 
 ## Pending Actions
 
-1. Review [PR #17](https://github.com/Hhari1234/devops-cicd-project/pull/17).
+1. Review [PR #18](https://github.com/Hhari1234/devops-cicd-project/pull/18).
    Do not merge without explicit user approval.
-2. After merge, let the existing Jenkins `*/main` job find `Jenkinsfile`, then
-   trigger and inspect a real Jenkins build. Verify JUnit results, archived
-   JaCoCo/security reports, Docker build, and Trivy outcomes.
+2. After approval and merge, trigger the existing Jenkins `*/main` job and
+   inspect a real build. Verify JUnit results, archived JaCoCo/security
+   reports, Docker build, both Trivy scans, and the image scan.
 3. Continue observing Kind control-plane restart counts without raising its
    resource cap.
 4. Resolve the old Compose API mount only with explicit approval; do not
