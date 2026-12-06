@@ -15,10 +15,11 @@ the scanned image to Docker Hub. Current follow-up work is on
 Kind namespace, and read-only Ansible preflight checks.
 
 The Kind application is available through Helm, but the control plane remains
-unstable under its unchanged resource cap. No Terraform apply, Kubernetes
-deployment, monitoring changes, production changes, or database/volume
-changes have been made. Jenkins still needs a Docker Hub credential before
-its new publishing stage can run.
+unstable under its unchanged resource cap. The existing monitoring stack was
+preserved while an automated Grafana infrastructure dashboard was added;
+no Terraform apply, Kubernetes deployment, production changes, or
+database/volume changes have been made. Jenkins still needs a Docker Hub
+credential before its new publishing stage can run.
 
 ## Final Verification Matrix
 
@@ -44,7 +45,7 @@ its new publishing stage can run.
 | Kubernetes/Kind | PARTIAL | Node Ready and `/readyz` passed, but the latest check showed 4 API server, 19 controller-manager, 18 scheduler, and 8 application-pod restarts. Metrics API unavailable; no deployment performed. |
 | Helm | PARTIAL | `devops-api` is deployed; root returned HTTP 200 through a temporary loopback port-forward, while `/db` did not return a usable response. No PostgreSQL runs in Kind. |
 | Prometheus | PASS | `http://localhost:19090/-/healthy` returned HTTP 200; Node Exporter target reported `up`. |
-| Grafana | PASS | `http://localhost:13000/api/health` returned HTTP 200; the Prometheus datasource is healthy and the Node Exporter dashboard is provisioned. |
+| Grafana | PASS | Health and existing Prometheus datasource checks passed; the automated infrastructure dashboard loaded with live data through the existing file provider. The manually created dashboard remains intact. |
 
 ## Git and Review Boundaries
 
@@ -162,9 +163,26 @@ its new publishing stage can run.
   volumes.
 - Prometheus (19090) and Grafana (13000) are loopback-bound and returned
   HTTP 200 health checks. Prometheus Node Exporter target is up.
+- The automated dashboard is at
+  `http://localhost:13000/d/devops-infrastructure-auto/devops-infrastructure-monitoring-automated`
+  and reuses the existing `prometheus` datasource (UID
+  `cg6g3n6df2cqob`). Its 11 working panels show CPU and memory usage, available
+  and total memory, disk usage and free space, network receive/transmit,
+  system uptime, Node Exporter health, and Prometheus target health. It
+  refreshes every 30 seconds and has an instance selector. The existing
+  manually created `DevOps Infrastructure Monitoring` dashboard remains
+  unchanged.
 - Node Exporter reports Docker Desktop Linux VM/container metrics, not all
   native Windows metrics. Application-specific Prometheus metrics are not
   implemented.
+- Kubernetes pod/container metrics are absent: `kube_pod_info`,
+  `container_cpu_usage_seconds_total`, and
+  `container_memory_working_set_bytes` returned no series. Collecting these
+  requires kube-state-metrics for Kubernetes object state and an authenticated
+  Prometheus scrape of kubelet/cAdvisor metrics. Metrics Server only supports
+  `kubectl top`; it does not provide Prometheus metrics. Do not deploy these
+  until the currently unstable Kind control plane and available memory have
+  been reassessed.
 
 ### AWS and LocalStack
 
