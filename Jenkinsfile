@@ -11,6 +11,7 @@ pipeline {
     environment {
         IMAGE_NAME = 'devops-cicd-project'
         IMAGE_TAG = "jenkins-${env.BUILD_NUMBER}"
+        DOCKERHUB_IMAGE = 'hhmystic/java-devops-app'
     }
 
     stages {
@@ -139,6 +140,42 @@ pipeline {
                       --exit-code 1 \
                       "${IMAGE_NAME}:${IMAGE_TAG}"
                 '''
+            }
+        }
+
+        stage('Docker Hub Push') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKERHUB_USERNAME',
+                    passwordVariable: 'DOCKERHUB_TOKEN'
+                )]) {
+                    sh '''#!/usr/bin/env bash
+                        set -euo pipefail
+                        set +x
+
+                        docker_config="$(mktemp -d)"
+                        export DOCKER_CONFIG="$docker_config"
+                        cleanup() {
+                            status=$?
+                            trap - EXIT
+                            if ! docker logout >/dev/null 2>&1 && (( status == 0 )); then
+                                status=1
+                            fi
+                            rm -f -- "$docker_config/config.json" || status=1
+                            rmdir -- "$docker_config" || status=1
+                            exit "$status"
+                        }
+                        trap cleanup EXIT
+
+                        printf '%s' "$DOCKERHUB_TOKEN" |
+                          docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+                        docker tag "${IMAGE_NAME}:${IMAGE_TAG}" "${DOCKERHUB_IMAGE}:${IMAGE_TAG}"
+                        docker tag "${IMAGE_NAME}:${IMAGE_TAG}" "${DOCKERHUB_IMAGE}:latest"
+                        docker push "${DOCKERHUB_IMAGE}:${IMAGE_TAG}"
+                        docker push "${DOCKERHUB_IMAGE}:latest"
+                    '''
+                }
             }
         }
 

@@ -1,8 +1,9 @@
 # Jenkins Pipeline
 
 The repository-root [Jenkinsfile](./Jenkinsfile) targets the `docker-agent`
-label and intentionally builds and scans without publishing an image or
-deploying to production.
+label, builds and scans the application, and publishes versioned and `latest`
+tags to Docker Hub only after all configured scans succeed. It does not
+deploy the application.
 
 ## Stages
 
@@ -18,12 +19,19 @@ deploying to production.
    succeed. The Trivy Java DB update is skipped
    because it requires a very large initial download; dependency vulnerability
    checks are performed from the Maven project files.
-8. Publish JUnit results and archive JaCoCo, build, and security reports.
-9. Print the build result and remove only the job workspace.
+8. Push the scanned image to `hhmystic/java-devops-app` using the Jenkins
+   credential `dockerhub-credentials`, with a `jenkins-${BUILD_NUMBER}` tag
+   and `latest`. Login uses standard input and a temporary Docker config
+   directory that is removed on exit.
+9. Publish JUnit results and archive JaCoCo, build, and sanitized security
+   reports.
+10. Print the build result and remove only the job workspace.
 
-The image is not pushed to Docker Hub, no runtime container is created by the
-pipeline, and no deployment is performed. The generated local image remains
-on the agent after the build.
+No runtime container is created by the pipeline, and no Kubernetes deployment
+is performed. The Docker Hub push requires a Jenkins Username with password
+credential (`dockerhub-credentials`) containing a Docker Hub access token.
+That credential is currently absent, so the Jenkins publishing stage has not
+yet been run. It is not silently skipped when credentials are missing.
 
 ## Verification
 
@@ -38,8 +46,7 @@ secret scans, sanitizer, and artifact upload; it does not execute this
 Jenkins pipeline.
 Jenkins build #2 failed before any stage because `Jenkinsfile` was missing
 from `main`; PR #17 later added it. Build #3 reached the Trivy Filesystem Scan
-and failed on indentation in the inline sanitizer. The correction is proposed
-in [PR #18](https://github.com/Hhari1234/devops-cicd-project/pull/18). The
-local Jenkins linter endpoint requires authentication, so a real Jenkins run
-after review and merge remains necessary to verify the updated pipeline,
-JUnit results, and archived reports.
+and failed on indentation in the inline sanitizer. Merged PR #18 corrected
+the sanitizer. The local Jenkins linter endpoint requires authentication, so
+a real Jenkins run with the required Docker Hub credential remains necessary
+to verify the updated pipeline, JUnit results, archived reports, and push.

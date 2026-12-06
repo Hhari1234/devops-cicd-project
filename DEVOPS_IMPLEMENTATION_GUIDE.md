@@ -1,9 +1,10 @@
 # DevOps Implementation Guide
 
 Commands in this guide are local-only unless explicitly noted. Never run
-`docker compose down -v`, delete existing volumes, apply Terraform, publish a
-Docker image, or change production as part of these labs. Git changes belong
-on a feature branch and must be reviewed before merge.
+`docker compose down -v`, delete existing volumes, apply Terraform, manually
+publish a Docker image from the local lab, or change production. CI publishing
+is credential-gated and runs only after its configured scans succeed. Git
+changes belong on a feature branch and must be reviewed before merge.
 
 ## Java Build and Coverage (PowerShell)
 
@@ -30,9 +31,10 @@ docker stop $container
 Use a fresh run ID and unused loopback port for each run. The two existing
 verification containers are stopped and retained. A separate read-only
 connectivity check returned HTTP 200 from `/` and `/db`; `/db` reported the
-existing count of 2. That container mounted the existing secret file
-read-only; the file contents were not displayed. The Docker Hub repository
-was not changed.
+existing count of 2. that container mounted the existing secret file
+read-only; the file contents were not displayed. The local verification did
+not publish an image. The main-branch GitHub Actions workflow subsequently
+published the scanned `latest` and commit-SHA tags; see [DOCKER_GUIDE.md](./DOCKER_GUIDE.md).
 
 ## Trivy Scans (PowerShell)
 
@@ -66,7 +68,9 @@ terraform validate
 terraform plan -input=false -refresh=false
 ```
 
-This example uses only Terraform's built-in `terraform_data` resource. Review plans; do not run `terraform apply`.
+The configuration retains the local `terraform_data` example and plans an
+isolated `devops-iac-lab` namespace in the existing Kind cluster. Review the
+plan; do not run `terraform apply` while the cluster is unstable.
 
 ## Ansible Read-Only Lab (Ubuntu WSL)
 
@@ -76,7 +80,11 @@ ansible-playbook -i inventory.ini playbook.yml --syntax-check
 ansible-playbook -i inventory.ini playbook.yml --check
 ```
 
-The read-only playbook gathers Ubuntu/system facts and local service facts, then inspects its README. The separate `host-automation-examples.yml` demonstrates package, locked-user, service, and `/tmp` configuration tasks, but defaults `apply_demo_changes` to false:
+The read-only playbook checks project files and local tool availability.
+Optional Kind inspection is disabled by default and requires the explicit
+`inspect_kind_cluster=true` variable plus the expected context. The separate
+`host-automation-examples.yml` demonstrates package, locked-user, service,
+and `/tmp` configuration tasks, but defaults `apply_demo_changes` to false:
 
 ```bash
 ansible-playbook -i inventory.ini host-automation-examples.yml --syntax-check

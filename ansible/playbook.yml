@@ -1,47 +1,199 @@
 ---
-- name: Read-only local configuration and status exercise
+- name: Read-only project and Kubernetes preflight
   hosts: local
-  gather_facts: true
+  connection: local
+  gather_facts: false
 
   vars:
-    lab_config:
-      name: ansible-local-lab
-      mode: observation-only
-      packages_to_install: []
+    project_root: "{{ playbook_dir }}/.."
+    expected_kube_context: kind-devops-lab
+    inspect_kind_cluster: false
+    required_project_files:
+      - Jenkinsfile
+      - Dockerfile
+      - pom.xml
+      - infra/terraform/main.tf
+      - helm/devops-api/Chart.yaml
+      - monitoring/compose.yaml
 
   tasks:
-    - name: Display Linux host information
-      ansible.builtin.debug:
-        msg:
-          distribution: "{{ ansible_facts.distribution | default('unknown') }}"
-          release: "{{ ansible_facts.distribution_version | default('unknown') }}"
-          architecture: "{{ ansible_facts.architecture | default('unknown') }}"
-          kernel: "{{ ansible_facts.kernel | default('unknown') }}"
-
-    - name: Display the example configuration
-      ansible.builtin.debug:
-        var: lab_config
-
-    - name: Inspect this lab's README without changing it
+    - name: Check required project files
       ansible.builtin.stat:
-        path: "{{ playbook_dir }}/README.md"
-      register: lab_readme
+        path: "{{ project_root }}/{{ item }}"
+      loop: "{{ required_project_files }}"
+      register: project_file_checks
 
-    - name: Display the README file status
+    - name: Identify missing or non-file project paths
+      ansible.builtin.set_fact:
+        missing_project_files: >-
+          {{
+            project_file_checks.results
+            | rejectattr('stat.isreg', 'equalto', true)
+            | map(attribute='item')
+            | list
+          }}
+
+    - name: Require all project paths to be files
+      ansible.builtin.assert:
+        that:
+          - missing_project_files | length == 0
+        fail_msg: "Required project files are missing or invalid: {{ missing_project_files | join(', ') }}"
+
+    - name: Check Java runtime
+      ansible.builtin.command:
+        argv:
+          - java
+          - -version
+      changed_when: false
+      check_mode: false
+
+    - name: Check Maven installation
+      ansible.builtin.command:
+        argv:
+          - mvn
+          - -version
+      changed_when: false
+      check_mode: false
+
+    - name: Check Docker CLI installation
+      ansible.builtin.command:
+        argv:
+          - docker
+          - --version
+      changed_when: false
+      check_mode: false
+
+    - name: Check Trivy installation
+      ansible.builtin.command:
+        argv:
+          - trivy
+          - --version
+      changed_when: false
+      check_mode: false
+
+    - name: Check kubectl client installation
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - version
+          - --client
+          - -o
+          - json
+      changed_when: false
+      check_mode: false
+
+    - name: Inspect Kind cluster only when explicitly requested
+      when: inspect_kind_cluster | bool
+      block:
+        - name: Read the active Kubernetes context
+          ansible.builtin.command:
+            argv:
+              - kubectl
+              - config
+              - current-context
+          register: current_kube_context
+          changed_when: false
+          check_mode: false
+
+        - name: Require the expected local Kind context
+          ansible.builtin.assert:
+            that:
+              - current_kube_context.stdout == expected_kube_context
+            fail_msg: >-
+              Refusing to inspect a different Kubernetes context.
+              Expected {{ expected_kube_context }}, found {{ current_kube_context.stdout }}.
+
+        - name: Check Kubernetes API readiness
+          ansible.builtin.command:
+            argv:
+              - kubectl
+              - --context
+              - "{{ expected_kube_context }}"
+              - get
+              - --raw=/readyz
+          changed_when: false
+          check_mode: false
+
+        - name: Read Kubernetes node readiness
+          ansible.builtin.command:
+            argv:
+              - kubectl
+              - --context
+              - "{{ expected_kube_context }}"
+              - get
+              - nodes
+              - -o
+              - json
+          register: node_report
+          changed_when: false
+          check_mode: false
+
+        - name: Collect node Ready conditions
+          ansible.builtin.set_fact:
+            node_ready_conditions: >-
+              {{
+                (node_report.stdout | from_json).items
+                | map(attribute='status.conditions')
+                | flatten
+                | selectattr('type', 'equalto', 'Ready')
+                | map(attribute='status')
+                | list
+              }}
+
+        - name: Require all Kind nodes to be Ready
+          ansible.builtin.assert:
+            that:
+              - node_ready_conditions | length > 0
+              - node_ready_conditions | reject('equalto', 'True') | list | length == 0
+            fail_msg: "The Kind cluster has no Ready node or a node is not Ready."
+
+        - name: Read deployment readiness without printing workload configuration
+          ansible.builtin.command:
+            argv:
+              - kubectl
+              - --context
+              - "{{ expected_kube_context }}"
+              - get
+              - deployments
+              - -A
+              - -o
+              - custom-columns=NAMESPACE:.metadata.namespace,NAME:.metadata.name,READY:.status.readyReplicas,DESIRED:.spec.replicas
+              - --no-headers
+          register: deployment_report
+          changed_when: false
+          check_mode: false
+
+        - name: Read pod phase and restart summaries
+          ansible.builtin.command:
+            argv:
+              - kubectl
+              - --context
+              - "{{ expected_kube_context }}"
+              - get
+              - pods
+              - -A
+              - -o
+              - wide
+              - --no-headers
+          register: pod_report
+          changed_when: false
+          check_mode: false
+
+        - name: Report read-only Kind preflight results
+          ansible.builtin.debug:
+            msg:
+              - "Kubernetes context: {{ current_kube_context.stdout }}."
+              - "Ready nodes: {{ node_ready_conditions | length }}."
+              - "Deployments (ready/desired): {{ deployment_report.stdout_lines | join('; ') | default('none') }}."
+              - "Pods (phase/restarts): {{ pod_report.stdout_lines | join('; ') | default('none') }}."
+
+    - name: Report disabled Kind inspection
       ansible.builtin.debug:
         msg: >-
-          README exists={{ lab_readme.stat.exists }},
-          size={{ lab_readme.stat.size | default(0) }} bytes
+          Kind inspection is disabled. Set inspect_kind_cluster=true only when
+          the active context is {{ expected_kube_context }}.
+      when: not (inspect_kind_cluster | bool)
 
-    - name: Collect local service status without changing services
-      ansible.builtin.service_facts:
-
-    - name: Display the service states reported on this host
+    - name: Report read-only local preflight results
       ansible.builtin.debug:
-        msg: >-
-          Read-only service status collection found
-          {{ ansible_facts.services | length }} service entries.
-          Reported states:
-          {{ ansible_facts.services | dict2items
-             | map(attribute='value.state')
-             | select('defined') | unique | list }}
+        msg: "Project file checks passed; Java, Maven, Docker CLI, Trivy, and kubectl are available."

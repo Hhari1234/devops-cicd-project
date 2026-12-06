@@ -67,20 +67,25 @@ Build #2 checked out `origin/main` at
 `9cd3e60422262fb4f5c206bc113ba4306b149af7` and failed with
 `Jenkinsfile not found`; PR #17 later added the file to `main`. Build #3
 reached the Trivy Filesystem Scan stage but failed with `IndentationError` in
-the inline Python secret-report sanitizer. PR #18 replaces it with a
+the inline Python secret-report sanitizer. Merged PR #18 replaced it with a
 standalone allowlist sanitizer and a separate secret-scan stage. The job
 continues to track `*/main`; do not change its branch or run it against
 unpublished local files.
 
-The fix is proposed in [PR #18](https://github.com/Hhari1234/devops-cicd-project/pull/18);
-do not merge without user approval.
+The pipeline now includes a Docker Hub push stage after all Trivy scans. It
+requires a Jenkins **Username with password** credential with ID
+`dockerhub-credentials`; use the Docker Hub username and an access token, not
+an account password. The credential store currently has no such entry, so
+the push stage has not been run. The stage is intentionally not skipped when
+the credential is absent; add the credential through the authenticated
+Jenkins UI before the next build. Do not put credential values in this
+repository or build parameters.
 
 The sanitizer passed Python syntax and synthetic-report tests, plus a
 Trivy-secret-scan smoke test on an isolated benign fixture. The local
 Declarative Pipeline linter endpoint requires authentication, so the updated
 Jenkinsfile has not yet been validated through that endpoint or run as a
-Jenkins build. PR #18's GitHub Actions run 47630909392 passed its build,
-tests, source/secret scans, sanitizer, and artifact upload; it does not
-execute this Jenkins job.
+Jenkins build. The successful main-branch GitHub Actions run 47631449808
+published the Docker image, but it does not execute this Jenkins job.
 
 See [JENKINS_PIPELINE.md](./JENKINS_PIPELINE.md) for stages and verification.
