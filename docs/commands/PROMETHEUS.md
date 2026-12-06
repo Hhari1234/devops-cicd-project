@@ -1,5 +1,7 @@
 # Prometheus
 
+**What it does:** Prometheus collects and stores time-series metrics. **Why here:** it scrapes the local Node Exporter for monitoring (separate local lab). **Shell:** Windows PowerShell.
+
 Prometheus is loopback-bound at `http://localhost:19090`; the active scrape job is `node-exporter`, target `node-exporter:9100`.
 
 ## Health and targets

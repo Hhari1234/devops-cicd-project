@@ -1,5 +1,7 @@
 # Jenkins
 
+**What it does:** Jenkins is an automation server that runs CI/CD pipelines. **Why here:** it is an independent alternative pipeline to GitHub Actions (separate lab). **Shell:** Windows PowerShell.
+
 The checked-in pipeline is [`Jenkinsfile`](../../Jenkinsfile). The configured controller container is `jenkins-lab` on host port 8085; the SSH agent container is `jenkins-docker-agent` on port 2222.
 
 ## Check that the services are running

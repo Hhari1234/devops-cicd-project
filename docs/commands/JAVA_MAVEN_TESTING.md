@@ -1,5 +1,7 @@
 # Java, Maven, JUnit, and JaCoCo
 
+**What it does:** Java is the language; Maven builds; JUnit tests; JaCoCo measures coverage. **Why here:** they build and test the application in CI. **Shell:** Windows PowerShell.
+
 ## Inspect tool versions
 
 ```powershell

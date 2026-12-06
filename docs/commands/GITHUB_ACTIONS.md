@@ -1,5 +1,7 @@
 # GitHub Actions
 
+**What it does:** GitHub Actions runs automated workflows on GitHub-hosted runners. **Why here:** it is the primary CI/CD pipeline (build, test, scan, Docker publish). **Shell:** Windows PowerShell (for `gh` CLI examples).
+
 Workflow definition: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Pull requests run build, tests, and source security checks. The Docker image scan and publish job is restricted to pushes on `main`.
 
 ## Inspect recent runs

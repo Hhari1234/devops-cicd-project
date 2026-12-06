@@ -1,5 +1,7 @@
 # Docker and Compose
 
+**What it does:** Docker builds/runs containers; Compose runs multi-container apps. **Why here:** it packages the Java API and runs the local Postgres/monitoring stack. **Shell:** Windows PowerShell.
+
 ## Inspect current containers
 
 ```powershell

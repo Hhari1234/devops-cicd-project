@@ -1,5 +1,7 @@
 # Git and GitHub
 
+**What it does:** Git is version control; GitHub hosts the repository and CI. **Why here:** it is the source and trigger for the pipeline. **Shell:** Windows PowerShell.
+
 ## Review local state
 
 ```powershell

@@ -1,5 +1,7 @@
 # Trivy
 
+**What it does:** Trivy scans filesystems, configs, and images for vulnerabilities, misconfigurations, and secrets. **Why here:** it is the security scanner in CI and Jenkins. **Shell:** Windows PowerShell.
+
 Trivy 0.77.0 is installed locally. The Jenkins pipeline uses three distinct checks: filesystem vulnerability/misconfiguration, filesystem secret scan, and image vulnerability scan.
 
 ## Verify the CLI and sanitizer syntax

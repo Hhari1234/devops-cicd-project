@@ -1,5 +1,7 @@
 # Grafana
 
+**What it does:** Grafana visualizes metrics from Prometheus as dashboards. **Why here:** it is the monitoring UI for the local Node Exporter metrics (separate local lab). **Shell:** Windows PowerShell.
+
 Grafana is loopback-bound at `http://localhost:13000`. The provisioned dashboard reuses the existing Prometheus datasource (`prometheus`, UID `cg6g3n6df2cqob`) and does not create a duplicate.
 
 ## Health and datasource identity
