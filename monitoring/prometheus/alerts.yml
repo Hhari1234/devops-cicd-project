@@ -19,8 +19,8 @@ groups:
           summary: "DevOps Java API error rate high"
           description: "More than 0.1 errors/sec observed on /db over 5 minutes."
 
-      - alert: DevOpsApiSlowLastRequest
-        expr: http_request_duration_seconds > 2
+      - alert: DevOpsApiHighLatency
+        expr: histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) > 2
         for: 1m
         labels:
           severity: warning

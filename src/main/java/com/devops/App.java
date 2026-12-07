@@ -25,7 +25,10 @@ public class App {
 
     private final AtomicLong requestCount = new AtomicLong(0);
     private final AtomicLong errorCount = new AtomicLong(0);
-    private final java.util.concurrent.atomic.AtomicReference<Double> lastRequestDurationSeconds = new java.util.concurrent.atomic.AtomicReference<>(0.0);
+    private static final double[] LATENCY_BUCKETS = {0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0};
+    private final java.util.concurrent.atomic.AtomicLongArray latencyBuckets = new java.util.concurrent.atomic.AtomicLongArray(LATENCY_BUCKETS.length + 1);
+    private final java.util.concurrent.atomic.AtomicReference<Double> latencySum = new java.util.concurrent.atomic.AtomicReference<>(0.0);
+    private final AtomicLong latencyCount = new AtomicLong(0);
     private final long startedAtMillis = System.currentTimeMillis();
 
     public String greet(String name) {
@@ -112,7 +115,16 @@ public class App {
             try (OutputStream output = exchange.getResponseBody()) {
                 output.write(responseBytes);
             }
-            app.lastRequestDurationSeconds.set((System.nanoTime() - requestStart) / 1_000_000_000.0);
+            double dur = (System.nanoTime() - requestStart) / 1_000_000_000.0;
+            app.latencySum.set(app.latencySum.get() + dur);
+            app.latencyCount.incrementAndGet();
+            for (int i = 0; i < LATENCY_BUCKETS.length; i++) {
+                if (dur <= LATENCY_BUCKETS[i]) {
+                    app.latencyBuckets.incrementAndGet(i);
+                    break;
+                }
+            }
+            app.latencyBuckets.incrementAndGet(LATENCY_BUCKETS.length);
         });
 
         server.createContext("/db", exchange -> {
@@ -163,9 +175,17 @@ public class App {
             metrics.append("# TYPE http_errors_total counter\n");
             metrics.append("http_errors_total ").append(errorCount.get()).append("\n\n");
 
-            metrics.append("# HELP http_request_duration_seconds Duration of the last request to / in seconds\n");
-            metrics.append("# TYPE http_request_duration_seconds gauge\n");
-            metrics.append("http_request_duration_seconds ").append(lastRequestDurationSeconds.get()).append("\n\n");
+            metrics.append("# HELP http_request_duration_seconds Request duration for / in seconds\n");
+            metrics.append("# TYPE http_request_duration_seconds histogram\n");
+            long cumulative = 0;
+            for (int i = 0; i < LATENCY_BUCKETS.length; i++) {
+                cumulative += latencyBuckets.get(i);
+                metrics.append("http_request_duration_seconds_bucket{le=\"").append(LATENCY_BUCKETS[i]).append("\"} ").append(cumulative).append("\n");
+            }
+            cumulative += latencyBuckets.get(LATENCY_BUCKETS.length);
+            metrics.append("http_request_duration_seconds_bucket{le=\"+Inf\"} ").append(cumulative).append("\n");
+            metrics.append("http_request_duration_seconds_sum ").append(latencySum.get()).append("\n");
+            metrics.append("http_request_duration_seconds_count ").append(latencyCount.get()).append("\n\n");
 
             metrics.append("# HELP jvm_memory_used_bytes JVM memory currently used\n");
             metrics.append("# TYPE jvm_memory_used_bytes gauge\n");
