@@ -4,6 +4,11 @@ package com.devops;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.lang.management.GarbageCollectorMXBean;
+import java.lang.management.ManagementFactory;
+import java.lang.management.MemoryMXBean;
+import java.lang.management.RuntimeMXBean;
+import java.lang.management.ThreadMXBean;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -14,8 +19,14 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class App {
+
+    private final AtomicLong requestCount = new AtomicLong(0);
+    private final AtomicLong errorCount = new AtomicLong(0);
+    private final java.util.concurrent.atomic.AtomicReference<Double> lastRequestDurationSeconds = new java.util.concurrent.atomic.AtomicReference<>(0.0);
+    private final long startedAtMillis = System.currentTimeMillis();
 
     public String greet(String name) {
         return "Hello, " + name + "! Welcome to DevOps CI/CD.";
@@ -83,6 +94,9 @@ public class App {
                 return;
             }
 
+            long requestStart = System.nanoTime();
+            app.requestCount.incrementAndGet();
+
             String response = app.greet("Hariraj")
                 + " Welcome to Java HTTP Server.";
 
@@ -98,6 +112,7 @@ public class App {
             try (OutputStream output = exchange.getResponseBody()) {
                 output.write(responseBytes);
             }
+            app.lastRequestDurationSeconds.set((System.nanoTime() - requestStart) / 1_000_000_000.0);
         });
 
         server.createContext("/db", exchange -> {
@@ -114,10 +129,65 @@ public class App {
             int status = response.startsWith("Database connected")
                 ? 200 : 503;
 
+            if (status != 200) {
+                app.errorCount.incrementAndGet();
+            }
+
             exchange.sendResponseHeaders(status, responseBytes.length);
 
             try (OutputStream output = exchange.getResponseBody()) {
                 output.write(responseBytes);
+            }
+        });
+
+        server.createContext("/health", exchange -> {
+            byte[] body = "OK".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "text/plain; charset=UTF-8");
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream output = exchange.getResponseBody()) {
+                output.write(body);
+            }
+        });
+
+        server.createContext("/metrics", exchange -> {
+            MemoryMXBean memory = ManagementFactory.getMemoryMXBean();
+            ThreadMXBean threads = ManagementFactory.getThreadMXBean();
+            RuntimeMXBean runtime = ManagementFactory.getRuntimeMXBean();
+
+            StringBuilder metrics = new StringBuilder();
+            metrics.append("# HELP http_requests_total Total HTTP requests served on /\n");
+            metrics.append("# TYPE http_requests_total counter\n");
+            metrics.append("http_requests_total ").append(requestCount.get()).append("\n\n");
+
+            metrics.append("# HELP http_errors_total Total HTTP error responses (non-2xx)\n");
+            metrics.append("# TYPE http_errors_total counter\n");
+            metrics.append("http_errors_total ").append(errorCount.get()).append("\n\n");
+
+            metrics.append("# HELP http_request_duration_seconds Duration of the last request to / in seconds\n");
+            metrics.append("# TYPE http_request_duration_seconds gauge\n");
+            metrics.append("http_request_duration_seconds ").append(lastRequestDurationSeconds.get()).append("\n\n");
+
+            metrics.append("# HELP jvm_memory_used_bytes JVM memory currently used\n");
+            metrics.append("# TYPE jvm_memory_used_bytes gauge\n");
+            metrics.append("jvm_memory_used_bytes{area=\"heap\"} ")
+                .append(memory.getHeapMemoryUsage().getUsed()).append("\n");
+            metrics.append("jvm_memory_used_bytes{area=\"nonheap\"} ")
+                .append(memory.getNonHeapMemoryUsage().getUsed()).append("\n\n");
+
+            metrics.append("# HELP jvm_threads_live_threads Number of live threads\n");
+            metrics.append("# TYPE jvm_threads_live_threads gauge\n");
+            metrics.append("jvm_threads_live_threads ").append(threads.getThreadCount()).append("\n\n");
+
+            metrics.append("# HELP process_uptime_seconds Process uptime in seconds\n");
+            metrics.append("# TYPE process_uptime_seconds gauge\n");
+            metrics.append("process_uptime_seconds ")
+                .append(runtime.getUptime() / 1000.0).append("\n");
+
+            byte[] body = metrics.toString().getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "text/plain; version=0.0.4; charset=utf-8");
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream output = exchange.getResponseBody()) {
+                output.write(body);
             }
         });
 

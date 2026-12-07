@@ -22,6 +22,20 @@ pipeline {
             }
         }
 
+        stage('Resolve Image Tag') {
+            steps {
+                sh '''#!/usr/bin/env bash
+                    set -euo pipefail
+                    image_sha="$(git rev-parse HEAD)"
+                    printf 'Resolved commit SHA: %s\\n' "$image_sha"
+                    printf '%s' "$image_sha" > .image-sha
+                '''
+                script {
+                    env.IMAGE_SHA = readFile('.image-sha').trim()
+                }
+            }
+        }
+
         stage('Verify Java') {
             steps {
                 sh '''#!/usr/bin/env bash
@@ -65,6 +79,20 @@ pipeline {
         stage('Docker Build') {
             steps {
                 sh 'docker build --tag "${IMAGE_NAME}:${IMAGE_TAG}" .'
+            }
+        }
+
+        stage('Generate SBOM') {
+            steps {
+                sh '''#!/usr/bin/env bash
+                    set -euo pipefail
+                    if command -v syft >/dev/null 2>&1; then
+                        syft "${IMAGE_NAME}:${IMAGE_TAG}" -o spdx-json=sbom.spdx.json
+                    else
+                        echo "Syft is not installed; SBOM generation skipped."
+                        printf '{"note":"syft not installed"}' > sbom.spdx.json
+                    fi
+                '''
             }
         }
 
@@ -172,8 +200,10 @@ pipeline {
                           docker login --username "$DOCKERHUB_USERNAME" --password-stdin
                         docker tag "${IMAGE_NAME}:${IMAGE_TAG}" "${DOCKERHUB_IMAGE}:${IMAGE_TAG}"
                         docker tag "${IMAGE_NAME}:${IMAGE_TAG}" "${DOCKERHUB_IMAGE}:latest"
+                        docker tag "${IMAGE_NAME}:${IMAGE_TAG}" "${DOCKERHUB_IMAGE}:${IMAGE_SHA}"
                         docker push "${DOCKERHUB_IMAGE}:${IMAGE_TAG}"
                         docker push "${DOCKERHUB_IMAGE}:latest"
+                        docker push "${DOCKERHUB_IMAGE}:${IMAGE_SHA}"
                     '''
                 }
             }
@@ -188,7 +218,7 @@ pipeline {
             archiveArtifacts artifacts: 'target/site/jacoco/**',
                              fingerprint: true,
                              allowEmptyArchive: true
-            archiveArtifacts artifacts: 'target/devops-cicd-project-1.0-SNAPSHOT.jar,target/surefire-reports/*.xml,trivy-fs-results.json,trivy-secret-results.json,trivy-image-results.json',
+            archiveArtifacts artifacts: 'target/devops-cicd-project-1.0-SNAPSHOT.jar,target/surefire-reports/*.xml,trivy-fs-results.json,trivy-secret-results.json,trivy-image-results.json,sbom.spdx.json',
                              fingerprint: true,
                              allowEmptyArchive: true
             echo "Build #${env.BUILD_NUMBER} finished with result: ${currentBuild.currentResult}"

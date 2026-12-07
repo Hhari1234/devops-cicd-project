@@ -36,4 +36,9 @@ Expected success indicators: `helm lint` prints `1 chart(s) linted, 0 error(s)`;
 
 ## Workflow connection and safety
 
-Helm is an independent local lab. The chart's database password is a `CHANGE_ME` placeholder; never replace it with a real credential in source control or include Secret data in a screenshot. No `helm upgrade`, `helm uninstall`, or deployment change was run during verification. The Kind cluster has control-plane instability; do not modify it to improve evidence.
+Helm is an independent local lab. The chart's database password is a `CHANGE_ME` placeholder; never replace it with a real credential in source control or include Secret data in a screenshot. No `helm upgrade`, `helm uninstall`, or deployment change was run during verification. The Kind cluster has control-plane instability; do not modify it to improve evidence.## Rollback procedure
+
+1. Identify previous release: \helm history devops-api -n devops\.
+2. Roll back: \helm rollback devops-api <revision> -n devops\.
+3. Or pin image: \helm upgrade devops-api ./helm/devops-api -n devops --set image.tag=<previous-sha>\.
+4. Verify: \kubectl rollout status deployment/devops-api -n devops\ and \curl http://<host>/health\.
