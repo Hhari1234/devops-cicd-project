@@ -184,6 +184,15 @@ More: [Architecture](docs/PROJECT_ARCHITECTURE.md) · [Code flow](docs/END_TO_EN
 
 **Security:** Trivy scans source, config, image, and secrets; raw secret reports are sanitized before upload; `.env`, `.env.neon`, and `secrets/` are git-ignored and never printed; multi-stage, non-root Docker build.
 
+## Recent observability and delivery improvements
+
+- Java service now exposes GET /health (200 OK, DB-independent) and GET /metrics (Prometheus text: http_requests_total, http_errors_total, http_request_duration_seconds, jvm_memory_used_bytes, jvm_threads_live_threads, process_uptime_seconds).
+- Maven erify enforces JaCoCo thresholds (LINE >= 0.50, BRANCH >= 0.10).
+- Helm chart hardened: Docker Hub image hhmystic/java-devops-app, IfNotPresent pull policy, optional image pull secrets, /health probes, rolling update strategy.
+- Prometheus scrapes devops-api and loads monitoring/prometheus/alerts.yml (availability, error rate, latency, heap, node exporter).
+- Grafana dashboards: monitoring/grafana/dashboards/devops-java-api.json and kubernetes-workloads.json (latter requires kube-state-metrics).
+- CI: SBOM (anchore/sbom-action, SPDX JSON) + Cosign keyless sign/verify with id-token: write; Jenkins resolves IMAGE_SHA, generates SBOM, tags images by commit SHA.
+
 **Limitations (honest):**
 - **36** genuine screenshots today; the **123** target is not reached.
 - **Blocked:** authenticated Jenkins pages (HTTP 403), Ansible execution (not installed), VS Code desktop capture (no tool).

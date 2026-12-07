@@ -22,3 +22,7 @@ Open the provisioned dashboard at:
 It has 11 panels, a 30-second refresh, and an instance selector. The existing manually created `DevOps Infrastructure Monitoring` dashboard is preserved. The metrics describe the monitored Docker Desktop Linux environment, not native Windows host usage or Kubernetes workload usage.
 
 Do not change authentication, datasource configuration, provisioning, or persistent Grafana data while collecting evidence.
+## Dashboards
+
+- \monitoring/grafana/dashboards/devops-java-api.json\: application dashboard using http_requests_total, http_errors_total, http_request_duration_seconds, jvm_memory_used_bytes, jvm_threads_live_threads, process_uptime_seconds.
+- \monitoring/grafana/dashboards/kubernetes-workloads.json\: Kubernetes workload dashboard. Panels require kube-state-metrics and metrics-server; they show No data until those are installed.

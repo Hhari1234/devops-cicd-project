@@ -1,13 +1,28 @@
 replicaCount: 1
 
 image:
-  repository: devops-cicd-project
-  tag: local
-  pullPolicy: Never
+  repository: hhmystic/java-devops-app
+  tag: latest
+  pullPolicy: IfNotPresent
+  # Optional: name of a pre-created imagePullSecret for private registries.
+  pullSecrets: []
 
 service:
   type: ClusterIP
   port: 8080
+
+ingress:
+  enabled: false
+  className: ""
+  host: devops-api.local
+  path: /
+  pathType: Prefix
+
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0
+    maxSurge: 1
 
 database:
   host: postgres
@@ -15,8 +30,9 @@ database:
   name: devopsdb
   user: devops
   sslmode: require
-  # Replace this placeholder before deploying; do not commit real credentials.
-  password: CHANGE_ME
+  # Externally supplied via a Kubernetes Secret; never commit a real value.
+  existingSecret: ""
+  passwordKey: DB_PASSWORD
 
 resources:
   requests:

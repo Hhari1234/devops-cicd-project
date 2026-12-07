@@ -131,4 +131,67 @@ class AppTest {
             server.stop(0);
         }
     }
+
+    @Test
+    void testHealthEndpoint() throws Exception {
+
+        App app = new App();
+        HttpServer server = app.startServer(0);
+
+        try {
+            int port = server.getAddress().getPort();
+
+            HttpClient client = HttpClient.newHttpClient();
+
+            HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://127.0.0.1:" + port + "/health"))
+                .GET()
+                .build();
+
+            HttpResponse<String> response = client.send(
+                request,
+                HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertEquals(200, response.statusCode());
+            assertEquals("OK", response.body());
+
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void testMetricsEndpoint() throws Exception {
+
+        App app = new App();
+        HttpServer server = app.startServer(0);
+
+        try {
+            int port = server.getAddress().getPort();
+
+            HttpClient client = HttpClient.newHttpClient();
+
+            HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://127.0.0.1:" + port + "/metrics"))
+                .GET()
+                .build();
+
+            HttpResponse<String> response = client.send(
+                request,
+                HttpResponse.BodyHandlers.ofString()
+            );
+
+            assertEquals(200, response.statusCode());
+            org.junit.jupiter.api.Assertions.assertTrue(
+                response.body().contains("http_requests_total")
+            );
+            org.junit.jupiter.api.Assertions.assertTrue(
+                response.body().contains("jvm_memory_used_bytes")
+            );
+
+        } finally {
+            server.stop(0);
+        }
+    }
 }

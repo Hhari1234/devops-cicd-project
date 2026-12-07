@@ -10,15 +10,6 @@ data:
   DB_USER: "devops"
   DB_SSLMODE: "require"
 ---
-apiVersion: v1
-kind: Secret
-metadata:
-  name: devops-api-secret
-type: Opaque
-stringData:
-  # Replace this placeholder with the database password before deployment.
-  DB_PASSWORD: "CHANGE_ME"
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -44,8 +35,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: api
-          image: devops-cicd-project:local
-          imagePullPolicy: Never
+          image: hhmystic/java-devops-app:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - name: http
               containerPort: 8080
@@ -57,24 +48,24 @@ spec:
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: devops-api-secret
+                  name: devops-api-db-secret  # create externally; never commit real passwords
                   key: DB_PASSWORD
           startupProbe:
             # /db queries PostgreSQL, so no DB-readiness probe is configured; GET / is DB-independent.
             httpGet:
-              path: /
+              path: /health
               port: http
             periodSeconds: 5
             failureThreshold: 30
           readinessProbe:
             httpGet:
-              path: /
+              path: /health
               port: http
             periodSeconds: 10
             failureThreshold: 3
           livenessProbe:
             httpGet:
-              path: /
+              path: /health
               port: http
             periodSeconds: 20
             failureThreshold: 3

@@ -1,0 +1,47 @@
+groups:
+  - name: devops-api-alerts
+    rules:
+      - alert: DevOpsApiDown
+        expr: up{job="devops-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "DevOps Java API is down"
+          description: "Prometheus cannot scrape /metrics on compose-java-api:8080."
+
+      - alert: DevOpsApiHighErrorRate
+        expr: rate(http_errors_total[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "DevOps Java API error rate high"
+          description: "More than 0.1 errors/sec observed on /db over 5 minutes."
+
+      - alert: DevOpsApiHighLatency
+        expr: histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) > 2
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "DevOps Java API last request slow"
+          description: "Last request to / took more than 2 seconds."
+
+      - alert: DevOpsApiHighJvmHeap
+        expr: jvm_memory_used_bytes{area="heap"} > 536870912
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "DevOps Java API JVM heap usage high"
+          description: "Heap usage exceeded 512 MiB for 5 minutes."
+
+      - alert: NodeExporterDown
+        expr: up{job="node-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node exporter is down"
+          description: "Host metrics are unavailable."

@@ -22,3 +22,6 @@ Invoke-RestMethod -Uri "http://localhost:19090/api/v1/query?query=$query"
 Observed live PromQL examples include `up`, `node_memory_MemAvailable_bytes`, `node_memory_MemTotal_bytes`, and five-minute receive/transmit network rates. The current `up` series identifies Node Exporter as healthy. The configuration has no Kubernetes or application scrape jobs.
 
 Avoid broad output dumps when preparing screenshots; select only the metric and health fields needed.
+## Alert rules
+
+Alert rules live in \monitoring/prometheus/alerts.yml\ and cover application availability, error rate, latency, JVM heap, and node exporter health. Prometheus loads them via \ule_files\ in \monitoring/prometheus/prometheus.yml\.

@@ -182,6 +182,11 @@ jobs:
 
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
 
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
@@ -205,6 +210,14 @@ jobs:
             --cache-from type=gha,scope=java-devops-image \
             --cache-to type=gha,mode=max,scope=java-devops-image \
             .
+
+      # Generate a software bill of materials for the built image
+      - name: Generate SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.DOCKER_IMAGE }}:${{ github.sha }}
+          format: spdx-json
+          output-file: sbom.spdx.json
 
       # Scan the actual built Docker image
       - name: Scan Docker image with Trivy
@@ -231,6 +244,16 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+      # Upload SBOM even if later steps fail
+      - name: Upload SBOM
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-image-sbom
+          path: sbom.spdx.json
+          retention-days: 7
+          if-no-files-found: warn
+
       # Stop publishing if vulnerabilities are found
       - name: Fail if Docker image has security issues
         if: steps.trivy-image.outcome == 'failure'
@@ -251,3 +274,26 @@ jobs:
         run: |
           docker push "$DOCKER_IMAGE:$GITHUB_SHA"
           docker push "$DOCKER_IMAGE:latest"
+
+      # Resolve the immutable digest of the pushed image for signing/verification
+      - name: Resolve image digest
+        run: |
+          DIGEST=$(docker buildx imagetools inspect "$DOCKER_IMAGE:$GITHUB_SHA" --format '{{.Manifest.Digest}}')
+          echo "IMAGE_DIGEST=$DIGEST" >> "$GITHUB_ENV"
+          echo "Resolved image digest: $DIGEST"
+
+      # Install Cosign for image signing
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v3
+
+      # Sign the immutable image with keyless signing
+      - name: Sign Docker image
+        run: |
+          cosign sign --yes "$DOCKER_IMAGE@$IMAGE_DIGEST"
+
+      # Verify the signature before declaring success
+      - name: Verify Docker image signature
+        run: |
+          cosign verify "$DOCKER_IMAGE@$IMAGE_DIGEST" \
+            --certificate-identity-regexp "https://github.com/Hhari1234/devops-cicd-project/.github/workflows/ci.yml@refs/heads/main" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
