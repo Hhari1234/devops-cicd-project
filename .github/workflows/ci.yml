@@ -57,7 +57,7 @@ jobs:
         run: mvn package -DskipTests
 
       - name: Upload application JAR
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: java-application-jar
           path: target/devops-cicd-project-1.0-SNAPSHOT.jar
@@ -156,7 +156,7 @@ jobs:
 
       - name: Upload test and sanitized source security reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-coverage-and-security-reports
           path: |
@@ -237,7 +237,7 @@ jobs:
       # Upload report even if vulnerabilities are found
       - name: Upload Docker security report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: docker-image-security-report
           path: trivy-image-results.json
@@ -247,7 +247,7 @@ jobs:
       # Upload SBOM even if later steps fail
       - name: Upload SBOM
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: docker-image-sbom
           path: sbom.spdx.json
