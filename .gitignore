@@ -19,3 +19,15 @@ target/
 .env.neon
 # Local environment and secrets
 secrets/
+# Generated SBOM artifacts (local)
+artifacts/
+
+# Local JDK copy
+oracleJdk-27/
+
+# Local audit notes
+DevOps_VSCode_Audit.txt
+
+# Python cache
+__pycache__/
+*.pyc
