@@ -10,7 +10,7 @@ COPY src ./src
 RUN mvn clean verify
 
 # Stage 2: Lightweight runtime
-FROM eclipse-temurin:21-jre-noble
+FROM eclipse-temurin:24-jre-noble
 
 # Install security updates and curl for container health checks
 RUN apt-get update \
